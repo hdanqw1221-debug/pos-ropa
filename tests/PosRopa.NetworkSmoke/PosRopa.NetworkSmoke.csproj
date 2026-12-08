@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>Exe</OutputType></PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/PosRopa.Infrastructure/PosRopa.Infrastructure.csproj" />
+    <ProjectReference Include="../../src/PosRopa.Server/PosRopa.Server.csproj" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+</Project>

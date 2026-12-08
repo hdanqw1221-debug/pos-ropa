@@ -1,0 +1,186 @@
+<Window x:Class="PosRopa.Desktop.MainWindow"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ Title="POS Ropa" Width="1240" Height="850" MinWidth="1000" MinHeight="700"
+ Background="#F4F7FB" Foreground="{StaticResource Ink}" FontFamily="Segoe UI" FontSize="14" WindowStartupLocation="CenterScreen">
+ <Grid Background="#F4F7FB">
+  <Grid.RowDefinitions><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+  <Grid x:Name="AuthPanel">
+   <Grid.ColumnDefinitions><ColumnDefinition Width="320" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+   <Border Background="#142C40" Padding="36">
+    <Grid>
+     <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+     <StackPanel>
+      <Border Background="#0F8188" CornerRadius="10" Width="48" Height="48" HorizontalAlignment="Left"><TextBlock Text="R" Foreground="White" FontSize="28" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" /></Border>
+      <TextBlock Text="POS Ropa" Foreground="White" FontSize="26" FontWeight="Bold" Margin="0,18,0,5" />
+      <TextBlock Text="Tu tienda, en orden." Foreground="#ABBDCE" FontSize="15" />
+     </StackPanel>
+     <StackPanel Grid.Row="1" VerticalAlignment="Center">
+      <TextBlock Text="Una buena base para&#10;cada día de tu tienda." Foreground="White" FontSize="27" FontWeight="SemiBold" TextWrapping="Wrap" />
+      <Rectangle Fill="#28B9BB" Height="3" Width="48" HorizontalAlignment="Left" Margin="0,22,0,22" />
+      <TextBlock Text="01   Configura tu espacio" Foreground="#E2EDF5" Margin="0,0,0,16" />
+      <TextBlock Text="02   Crea accesos por persona" Foreground="#E2EDF5" Margin="0,0,0,16" />
+      <TextBlock Text="03   Conserva tus datos localmente" Foreground="#E2EDF5" TextWrapping="Wrap" />
+     </StackPanel>
+     <TextBlock Grid.Row="2" Text="Edición inicial · Acceso y configuración&#10;Windows · Base de datos local" Foreground="#91A8BE" FontSize="12" LineHeight="21" />
+    </Grid>
+   </Border>
+   <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto" Padding="44,28">
+    <Grid MaxWidth="680" VerticalAlignment="Center">
+     <StackPanel x:Name="SetupForm" Visibility="Collapsed">
+      <TextBlock Text="PRIMERA CONFIGURACIÓN" Foreground="#087E86" FontWeight="Bold" FontSize="11" />
+      <TextBlock Text="Dale un espacio a tu tienda" FontSize="28" FontWeight="SemiBold" Margin="0,7,0,6" />
+      <TextBlock Text="Completa los datos y elige tu cuenta de administrador. Puedes editar la configuración después." Foreground="{StaticResource Muted}" TextWrapping="Wrap" />
+      <Grid Margin="0,9,0,0">
+       <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="20" /><ColumnDefinition /></Grid.ColumnDefinitions>
+       <StackPanel>
+        <TextBlock Text="Nombre de la tienda" Style="{StaticResource Label}" /><TextBox x:Name="SetupStore" Text="Tienda Demo" />
+        <TextBlock Text="Sucursal" Style="{StaticResource Label}" /><TextBox x:Name="SetupBranch" Text="Principal" MaxLength="80" />
+        <TextBlock Text="Caja" Style="{StaticResource Label}" /><TextBox x:Name="SetupRegister" Text="Caja 01" MaxLength="80" />
+        <TextBlock Text="Terminal" Style="{StaticResource Label}" /><TextBox x:Name="SetupTerminal" Text="Terminal 01" MaxLength="80" />
+       </StackPanel>
+       <StackPanel Grid.Column="2">
+        <TextBlock Text="País (dos letras)" Style="{StaticResource Label}" /><TextBox x:Name="SetupCountry" Text="CO" MaxLength="2" />
+        <Grid>
+         <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="14" /><ColumnDefinition Width="90" /></Grid.ColumnDefinitions>
+         <StackPanel><TextBlock Text="Moneda" Style="{StaticResource Label}" /><TextBox x:Name="SetupCurrency" Text="COP" MaxLength="3" /></StackPanel>
+         <StackPanel Grid.Column="2"><TextBlock Text="Decimales" Style="{StaticResource Label}" /><TextBox x:Name="SetupScale" Text="2" MaxLength="1" /></StackPanel>
+        </Grid>
+        <TextBlock Text="Zona horaria" Style="{StaticResource Label}" /><TextBox x:Name="SetupZone" Text="America/Bogota" />
+        <TextBlock Text="Bloquear tras inactividad (minutos)" Style="{StaticResource Label}" /><TextBox x:Name="SetupInactivity" Text="5" MaxLength="3" />
+       </StackPanel>
+      </Grid>
+      <CheckBox x:Name="SetupDemo" Content="Usar perfil de demostración" IsChecked="True" Margin="0,17,0,3" />
+      <Separator Margin="0,14,0,2" />
+      <TextBlock Text="Tu cuenta de administrador" FontSize="18" FontWeight="SemiBold" Margin="0,10,0,0" />
+      <Grid>
+       <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="20" /><ColumnDefinition /></Grid.ColumnDefinitions>
+       <StackPanel>
+        <TextBlock Text="Usuario" Style="{StaticResource Label}" /><TextBox x:Name="SetupUsername" MaxLength="40" />
+        <TextBlock Text="Contraseña (12 a 128 caracteres)" Style="{StaticResource Label}" /><PasswordBox x:Name="SetupPassword" />
+       </StackPanel>
+       <StackPanel Grid.Column="2">
+        <TextBlock Text="Nombre para mostrar" Style="{StaticResource Label}" /><TextBox x:Name="SetupDisplayName" MaxLength="80" />
+        <TextBlock Text="Repetir contraseña" Style="{StaticResource Label}" /><PasswordBox x:Name="SetupConfirm" />
+       </StackPanel>
+      </Grid>
+      <Button Content="Crear tienda y administrador" Click="Setup_Click" Margin="0,22,0,8" HorizontalAlignment="Left" />
+      <TextBlock Text="Conserva tu contraseña en un lugar seguro. El perfil demo no habilita facturación fiscal." Foreground="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" />
+     </StackPanel>
+     <StackPanel x:Name="LoginForm" Visibility="Collapsed" MaxWidth="400" HorizontalAlignment="Left" MinWidth="340">
+      <TextBlock x:Name="LoginEyebrow" Text="BIENVENIDO A TU TIENDA" Foreground="#087E86" FontWeight="Bold" FontSize="11" />
+      <TextBlock x:Name="LoginTitle" Text="Inicia tu sesión" FontSize="30" FontWeight="SemiBold" Margin="0,9,0,7" />
+      <TextBlock x:Name="LoginSubtitle" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,0,0,18" />
+      <TextBlock Text="Usuario" Style="{StaticResource Label}" /><TextBox x:Name="LoginUsername" MaxLength="40" />
+      <TextBlock Text="Contraseña" Style="{StaticResource Label}" /><PasswordBox x:Name="LoginPassword" KeyDown="LoginPassword_KeyDown" />
+      <Button x:Name="LoginButton" Content="Entrar a mi tienda" Click="Login_Click" Margin="0,24,0,10" IsDefault="True" />
+      <Button x:Name="SwitchUserButton" Content="Cerrar sesión y cambiar de usuario" Style="{StaticResource Secondary}" Click="Logout_Click" Visibility="Collapsed" />
+      <TextBlock Text="El acceso es individual. Usa tu propia cuenta para que cada acción quede identificada." Foreground="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,18,0,0" />
+     </StackPanel>
+     <StackPanel x:Name="LoadingForm"><TextBlock Text="Preparando tu espacio…" FontSize="28" FontWeight="SemiBold" /><TextBlock Text="Comprobando la base de datos local." Foreground="{StaticResource Muted}" Margin="0,12,0,0" /></StackPanel>
+    </Grid>
+   </ScrollViewer>
+  </Grid>
+  <Grid x:Name="ShellPanel" Visibility="Collapsed">
+   <Grid.ColumnDefinitions><ColumnDefinition Width="232" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+   <Border Background="#142C40" Padding="20,27,20,20">
+    <DockPanel LastChildFill="True">
+     <StackPanel DockPanel.Dock="Top">
+      <TextBlock Text="R / POS Ropa" Foreground="White" FontSize="23" FontWeight="Bold" Margin="4,0,0,7" />
+      <TextBlock x:Name="SidebarStore" Foreground="#A7BDD1" Margin="4,0,0,30" TextWrapping="Wrap" />
+     </StackPanel>
+     <StackPanel DockPanel.Dock="Bottom">
+      <TextBlock x:Name="SidebarUser" Foreground="White" FontWeight="SemiBold" Margin="4,0,0,4" TextWrapping="Wrap" />
+      <TextBlock x:Name="SidebarRole" Foreground="#96AEC4" FontSize="12" Margin="4,0,0,16" />
+      <Button Content="Bloquear   Ctrl+L" Style="{StaticResource Nav}" Click="Lock_Click" />
+      <Button Content="Cerrar sesión" Style="{StaticResource Nav}" Click="Logout_Click" />
+     </StackPanel>
+     <StackPanel>
+      <TextBlock Text="MI ESPACIO" Foreground="#7F9BB4" FontSize="10" FontWeight="Bold" Margin="8,0,0,12" />
+      <Button x:Name="HomeNav" Content="Inicio" Style="{StaticResource Nav}" Tag="home" Click="Navigate_Click" />
+      <Button x:Name="CatalogNav" Content="Catálogo" Style="{StaticResource Nav}" Tag="catalog" Click="Navigate_Click" />
+      <Button x:Name="OperationsNav" Content="Operación de tienda" Style="{StaticResource Nav}" Tag="operations" Click="Navigate_Click" />
+      <Button x:Name="AdvancedNav" Content="Gestión operativa" Style="{StaticResource Nav}" Tag="advanced" Click="Navigate_Click" />
+      <Button x:Name="UsersNav" Content="Usuarios" Style="{StaticResource Nav}" Tag="users" Click="Navigate_Click" />
+      <Button x:Name="SettingsNav" Content="Configuración" Style="{StaticResource Nav}" Tag="settings" Click="Navigate_Click" />
+      <Button x:Name="AuditNav" Content="Auditoría" Style="{StaticResource Nav}" Tag="audit" Click="Navigate_Click" />
+      <Button x:Name="PasswordNav" Content="Mi contraseña" Style="{StaticResource Nav}" Tag="password" Click="Navigate_Click" />
+      <Separator Background="#2D475C" Margin="6,19,6,18" />
+      <TextBlock Text="EN TU OPERACIÓN" Foreground="#7F9BB4" FontSize="10" FontWeight="Bold" Margin="8,0,0,12" />
+      <TextBlock Text="Inventario · compras&#10;Ventas · caja · apartados&#10;Devoluciones · reportes" Foreground="#8EA7BD" LineHeight="30" Margin="8,0,0,0" />
+     </StackPanel>
+    </DockPanel>
+   </Border>
+   <Grid Grid.Column="1" Margin="32,26,32,24">
+    <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+    <Grid Margin="0,0,0,25">
+     <StackPanel><TextBlock x:Name="PageEyebrow" Text="TU ESPACIO DE TRABAJO" FontSize="10" FontWeight="Bold" Foreground="#087E86" /><TextBlock x:Name="PageTitle" Text="Inicio" FontSize="28" FontWeight="SemiBold" Margin="0,5,0,0" /></StackPanel>
+     <Border HorizontalAlignment="Right" VerticalAlignment="Center" Background="#DFF2EE" Padding="12,7" CornerRadius="15"><TextBlock x:Name="ModeBadge" Text="DEMO · LOCAL" Foreground="#126F67" FontSize="10" FontWeight="Bold" /></Border>
+    </Grid>
+    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+     <Grid>
+      <StackPanel x:Name="HomePage">
+       <Border Background="#E6F2F2" CornerRadius="10" Padding="28" Margin="0,0,0,20">
+        <StackPanel><TextBlock Text="La base de tu tienda está lista" FontSize="23" FontWeight="SemiBold" /><TextBlock Text="Tu configuración y tus accesos se conservan en este equipo." Foreground="#457478" Margin="0,9,0,0" TextWrapping="Wrap" /></StackPanel>
+       </Border>
+       <UniformGrid Columns="3" Margin="0,0,-12,20">
+        <Border Style="{StaticResource Card}" Margin="0,0,12,0"><StackPanel><TextBlock Text="SUCURSAL Y CAJA" Foreground="{StaticResource Muted}" FontSize="10" FontWeight="Bold" /><TextBlock x:Name="HomeBranch" FontSize="19" FontWeight="SemiBold" Margin="0,12,0,5" TextWrapping="Wrap" /><TextBlock x:Name="HomeRegister" Foreground="{StaticResource Muted}" /></StackPanel></Border>
+        <Border Style="{StaticResource Card}" Margin="0,0,12,0"><StackPanel><TextBlock Text="MONEDA" Foreground="{StaticResource Muted}" FontSize="10" FontWeight="Bold" /><TextBlock x:Name="HomeCurrency" FontSize="25" FontWeight="SemiBold" Margin="0,12,0,5" /><TextBlock x:Name="HomeScale" Foreground="{StaticResource Muted}" /></StackPanel></Border>
+        <Border Style="{StaticResource Card}" Margin="0,0,12,0"><StackPanel><TextBlock Text="CUENTAS ACTIVAS" Foreground="{StaticResource Muted}" FontSize="10" FontWeight="Bold" /><TextBlock x:Name="HomeUsers" FontSize="25" FontWeight="SemiBold" Margin="0,12,0,5" /><TextBlock Text="Accesos individuales" Foreground="{StaticResource Muted}" /></StackPanel></Border>
+       </UniformGrid>
+       <Border Style="{StaticResource Card}"><StackPanel>
+        <TextBlock Text="Prepara tu operación" FontSize="19" FontWeight="SemiBold" />
+        <TextBlock Text="Organiza tus prendas en el catálogo y entra a Operación de tienda para recibir compras, vender, gestionar apartados y cerrar caja." Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,12,0,20" LineHeight="22" />
+        <WrapPanel><Button x:Name="HomeCatalogButton" Content="Abrir catálogo" Tag="catalog" Click="Navigate_Click" Margin="0,0,12,8" /><Button x:Name="HomeUsersButton" Content="Usuarios" Tag="users" Click="Navigate_Click" Style="{StaticResource Secondary}" Margin="0,0,12,8" /><Button x:Name="HomeSettingsButton" Content="Configuración" Tag="settings" Click="Navigate_Click" Style="{StaticResource Secondary}" Margin="0,0,0,8" /></WrapPanel>
+       </StackPanel></Border>
+       <Border Style="{StaticResource Card}" Margin="0,20,0,0"><StackPanel><TextBlock Text="Zona horaria de la tienda" FontWeight="SemiBold" /><TextBlock x:Name="HomeZone" Foreground="{StaticResource Muted}" Margin="0,8,0,0" /><TextBlock Text="Este inicio todavía no registra cobros ni movimientos de existencias." Foreground="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,16,0,0" /></StackPanel></Border>
+      </StackPanel>
+      <StackPanel x:Name="UsersPage" Visibility="Collapsed">
+       <TextBlock Text="Cada persona, su propio acceso. Selecciona una cuenta para cambiar su estado." Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,0,0,15" />
+       <DataGrid x:Name="UsersGrid" Height="230" SelectionChanged="UsersGrid_SelectionChanged">
+        <DataGrid.Columns><DataGridTextColumn Header="Nombre" Binding="{Binding DisplayName}" Width="*" /><DataGridTextColumn Header="Usuario" Binding="{Binding Username}" Width="170" /><DataGridTextColumn Header="Rol" Binding="{Binding RoleLabel}" Width="130" /><DataGridTextColumn Header="Estado" Binding="{Binding StatusLabel}" Width="90" /></DataGrid.Columns>
+       </DataGrid>
+       <TextBlock Text="Motivo del cambio de estado (obligatorio)" Style="{StaticResource Label}" />
+       <Grid Margin="0,0,0,20"><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBox x:Name="UserStateReason" ToolTip="Motivo del cambio de estado (obligatorio)" MaxLength="200" /><Button x:Name="UserStateButton" Grid.Column="1" Content="Selecciona una cuenta" Click="UserState_Click" IsEnabled="False" Style="{StaticResource Secondary}" Margin="12,0,0,0" /></Grid>
+       <Border Style="{StaticResource Card}"><StackPanel>
+        <TextBlock Text="Crear una cuenta" FontSize="19" FontWeight="SemiBold" />
+        <Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="20" /><ColumnDefinition /></Grid.ColumnDefinitions>
+         <StackPanel><TextBlock Text="Nombre para mostrar" Style="{StaticResource Label}" /><TextBox x:Name="NewDisplayName" MaxLength="80" /><TextBlock Text="Usuario" Style="{StaticResource Label}" /><TextBox x:Name="NewUsername" MaxLength="40" /></StackPanel>
+         <StackPanel Grid.Column="2"><TextBlock Text="Rol" Style="{StaticResource Label}" /><ComboBox x:Name="NewRole" DisplayMemberPath="Label" SelectedValuePath="Role" /><TextBlock Text="Contraseña (12 a 128 caracteres)" Style="{StaticResource Label}" /><PasswordBox x:Name="NewPassword" /></StackPanel>
+        </Grid>
+        <Button Content="Crear usuario" Click="CreateUser_Click" HorizontalAlignment="Left" Margin="0,20,0,0" />
+       </StackPanel></Border>
+      </StackPanel>
+      <StackPanel x:Name="SettingsPage" Visibility="Collapsed">
+       <Border Style="{StaticResource Card}"><StackPanel>
+        <TextBlock Text="Datos de esta instalación" FontSize="19" FontWeight="SemiBold" />
+        <Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="24" /><ColumnDefinition /></Grid.ColumnDefinitions>
+         <StackPanel><TextBlock Text="Tienda" Style="{StaticResource Label}" /><TextBox x:Name="SettingsStore" /><TextBlock Text="Sucursal" Style="{StaticResource Label}" /><TextBox x:Name="SettingsBranch" MaxLength="80" /><TextBlock Text="Caja" Style="{StaticResource Label}" /><TextBox x:Name="SettingsRegister" MaxLength="80" /><TextBlock Text="Terminal" Style="{StaticResource Label}" /><TextBox x:Name="SettingsTerminal" MaxLength="80" /></StackPanel>
+         <StackPanel Grid.Column="2"><TextBlock Text="País" Style="{StaticResource Label}" /><TextBox x:Name="SettingsCountry" MaxLength="2" /><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="12" /><ColumnDefinition Width="90" /></Grid.ColumnDefinitions><StackPanel><TextBlock Text="Moneda" Style="{StaticResource Label}" /><TextBox x:Name="SettingsCurrency" MaxLength="3" /></StackPanel><StackPanel Grid.Column="2"><TextBlock Text="Decimales" Style="{StaticResource Label}" /><TextBox x:Name="SettingsScale" MaxLength="1" /></StackPanel></Grid><TextBlock Text="Zona horaria" Style="{StaticResource Label}" /><TextBox x:Name="SettingsZone" /><TextBlock Text="Bloqueo por inactividad (minutos)" Style="{StaticResource Label}" /><TextBox x:Name="SettingsInactivity" MaxLength="3" /></StackPanel>
+        </Grid>
+        <CheckBox x:Name="SettingsDemo" Content="Perfil de demostración" Margin="0,20,0,0" />
+        <Button Content="Guardar configuración" Click="SaveSettings_Click" HorizontalAlignment="Left" Margin="0,22,0,0" />
+       </StackPanel></Border>
+       <Border Style="{StaticResource Card}" Margin="0,20,0,0"><StackPanel><TextBlock Text="Estado de la base de datos" FontSize="18" FontWeight="SemiBold" /><TextBlock x:Name="DatabasePathText" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,10,0,12" /><Button Content="Comprobar integridad" Click="Diagnostics_Click" Style="{StaticResource Secondary}" HorizontalAlignment="Left" /><TextBlock x:Name="DiagnosticsText" TextWrapping="Wrap" Margin="0,12,0,0" /></StackPanel></Border>
+      </StackPanel>
+      <StackPanel x:Name="AuditPage" Visibility="Collapsed">
+       <TextBlock Text="Últimos 200 eventos. Fechas presentadas en la zona horaria de la tienda." Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,0,0,16" />
+       <DataGrid x:Name="AuditGrid" Height="450"><DataGrid.Columns><DataGridTextColumn Header="Fecha local" Binding="{Binding LocalTime}" Width="155" /><DataGridTextColumn Header="Usuario" Binding="{Binding UserId}" Width="140" /><DataGridTextColumn Header="Acción" Binding="{Binding Action}" Width="190" /><DataGridTextColumn Header="Motivo" Binding="{Binding Reason}" Width="*" /><DataGridTextColumn Header="Operación" Binding="{Binding OperationId}" Width="160" /></DataGrid.Columns></DataGrid>
+       <Button Content="Actualizar eventos" Tag="audit" Click="Navigate_Click" Style="{StaticResource Secondary}" HorizontalAlignment="Left" Margin="0,18,0,0" />
+      </StackPanel>
+      <Border x:Name="PasswordPage" Style="{StaticResource Card}" Visibility="Collapsed" MaxWidth="520" HorizontalAlignment="Left" VerticalAlignment="Top">
+       <StackPanel MinWidth="340"><TextBlock Text="Actualiza tu contraseña" FontSize="21" FontWeight="SemiBold" /><TextBlock Text="Usa entre 12 y 128 caracteres. No compartas tu contraseña." TextWrapping="Wrap" Foreground="{StaticResource Muted}" Margin="0,9,0,10" /><TextBlock Text="Contraseña actual" Style="{StaticResource Label}" /><PasswordBox x:Name="CurrentPassword" /><TextBlock Text="Nueva contraseña" Style="{StaticResource Label}" /><PasswordBox x:Name="ChangedPassword" /><TextBlock Text="Repetir nueva contraseña" Style="{StaticResource Label}" /><PasswordBox x:Name="ChangedConfirm" /><Button Content="Cambiar mi contraseña" Click="ChangePassword_Click" HorizontalAlignment="Left" Margin="0,23,0,0" /></StackPanel>
+      </Border>
+      <ContentControl x:Name="CatalogHost" Visibility="Collapsed" />
+      <ContentControl x:Name="OperationsHost" Visibility="Collapsed" />
+      <ContentControl x:Name="AdvancedHost" Visibility="Collapsed" />
+     </Grid>
+    </ScrollViewer>
+    <TextBlock x:Name="FooterText" Grid.Row="2" Text="POS Ropa · Edición inicial 0.1.0" Foreground="#8392A5" FontSize="11" Margin="0,20,0,0" />
+   </Grid>
+  </Grid>
+  <Border x:Name="MessageBanner" Grid.Row="1" Background="#EDF2F7" Padding="20,11" MinHeight="40">
+   <TextBlock x:Name="MessageText" Text="Iniciando…" TextWrapping="Wrap" FontSize="12" />
+  </Border>
+ </Grid>
+</Window>

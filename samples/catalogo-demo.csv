@@ -1,0 +1,7 @@
+producto,referencia,categoria,marca,coleccion,temporada,talla,color,sku,codigo,precio,costo,inicial_mostrador,inicial_bodega,stock_minimo
+Camiseta esencial,CAM-001,Camisetas,Marca Demo,Basicos,Todo el año,M,Negro,CAM-001-M-NEG,001000000001,50.00,20.00,10,5,2
+Camiseta esencial,CAM-001,Camisetas,Marca Demo,Basicos,Todo el año,M,Blanco,CAM-001-M-BLA,001000000002,50.00,20.00,6,4,2
+Camiseta esencial,CAM-001,Camisetas,Marca Demo,Basicos,Todo el año,L,Negro,CAM-001-L-NEG,001000000003,50.00,20.00,6,4,2
+Camiseta esencial,CAM-001,Camisetas,Marca Demo,Basicos,Todo el año,L,Blanco,CAM-001-L-BLA,001000000004,50.00,20.00,6,4,2
+Pantalon recto,PAN-001,Pantalones,Marca Demo,Diario,Todo el año,36,Azul,PAN-001-36-AZU,001000000005,100.00,32.00,1,0,1
+Bufanda lisa,BUF-001,Accesorios,Marca Demo,Diario,Todo el año,Unica,Rojo,BUF-001-U-ROJ,001000000006,1.00,0.40,10,0,2

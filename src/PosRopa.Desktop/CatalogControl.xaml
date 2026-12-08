@@ -1,0 +1,85 @@
+<UserControl x:Class="PosRopa.Desktop.CatalogControl"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+ <StackPanel>
+  <Grid Margin="0,0,0,12">
+   <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+   <TextBox x:Name="SearchBox" ToolTip="Buscar por modelo, SKU, código, marca, talla o color" KeyDown="Search_KeyDown" />
+   <Button Content="Buscar" Click="Search_Click" Margin="10,0,0,0" Grid.Column="1" />
+   <Button Content="Resolver código" Click="Resolve_Click" Margin="10,0,0,0" Grid.Column="2" Style="{StaticResource Secondary}" />
+  </Grid>
+  <Grid Margin="0,0,0,12"><TextBlock x:Name="CountText" Foreground="{StaticResource Muted}" FontSize="12" /><CheckBox x:Name="ArchivedCheck" Content="Incluir archivados" HorizontalAlignment="Right" Checked="Archived_Changed" Unchecked="Archived_Changed" /></Grid>
+  <DataGrid x:Name="CatalogGrid" Height="230" SelectionMode="Extended" SelectionChanged="Catalog_SelectionChanged">
+   <DataGrid.Columns>
+    <DataGridTextColumn Header="Modelo" Binding="{Binding Item.Name}" Width="*" MinWidth="150" />
+    <DataGridTextColumn Header="SKU" Binding="{Binding Item.Sku}" Width="170" />
+    <DataGridTextColumn Header="Talla" Binding="{Binding Item.Size}" Width="65" />
+    <DataGridTextColumn Header="Color" Binding="{Binding Item.Color}" Width="80" />
+    <DataGridTextColumn Header="Precio" Binding="{Binding Price}" Width="85" />
+    <DataGridTextColumn x:Name="CostColumn" Header="Costo" Binding="{Binding Cost}" Width="85" />
+    <DataGridTextColumn Header="Estado" Binding="{Binding Item.StatusLabel}" Width="85" />
+   </DataGrid.Columns>
+  </DataGrid>
+  <TextBlock x:Name="SelectionText" Foreground="{StaticResource Muted}" FontSize="12" Margin="0,10,0,6" TextWrapping="Wrap" />
+  <TextBlock Text="Las existencias por ubicación se incorporan en la fase de inventario." Foreground="{StaticResource Muted}" FontSize="12" Margin="0,0,0,16" />
+  <TabControl x:Name="ManageTabs" Background="White" BorderBrush="#DFE6EF" Padding="18">
+   <TabItem Header="Modelo y matriz">
+    <StackPanel>
+     <Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="20" /><ColumnDefinition /></Grid.ColumnDefinitions>
+      <StackPanel><TextBlock Text="Referencia" Style="{StaticResource Label}" /><TextBox x:Name="ProductReference" MaxLength="40" /><TextBlock Text="Categoría" Style="{StaticResource Label}" /><TextBox x:Name="ProductCategory" MaxLength="80" /><TextBlock Text="Colección" Style="{StaticResource Label}" /><TextBox x:Name="ProductCollection" MaxLength="80" /></StackPanel>
+      <StackPanel Grid.Column="2"><TextBlock Text="Nombre del modelo" Style="{StaticResource Label}" /><TextBox x:Name="ProductName" MaxLength="120" /><TextBlock Text="Marca" Style="{StaticResource Label}" /><TextBox x:Name="ProductBrand" MaxLength="80" /><TextBlock Text="Temporada" Style="{StaticResource Label}" /><TextBox x:Name="ProductSeason" MaxLength="80" /></StackPanel>
+     </Grid>
+     <WrapPanel Margin="0,16,0,12"><Button Content="Nuevo modelo" Click="NewProduct_Click" Style="{StaticResource Secondary}" Margin="0,0,10,8" /><Button x:Name="SaveProductButton" Content="Guardar datos del modelo" Click="SaveProduct_Click" Margin="0,0,10,8" /><Button x:Name="ImageButton" Content="Elegir imagen" Click="Image_Click" Style="{StaticResource Secondary}" Margin="0,0,10,8" /><Button x:Name="ArchiveProductButton" Content="Archivar modelo" Click="ArchiveProduct_Click" Style="{StaticResource Secondary}" Margin="0,0,0,8" /></WrapPanel>
+     <Image x:Name="ProductImage" MaxHeight="110" MaxWidth="180" HorizontalAlignment="Left" Stretch="Uniform" Visibility="Collapsed" />
+     <Separator Margin="0,5,0,8" />
+     <TextBlock Text="Crear combinaciones de talla y color" FontSize="17" FontWeight="SemiBold" />
+     <TextBlock Text="Separa tallas y colores con coma. El orden de las tallas se conserva. Los SKU y códigos internos se generan con referencia, talla y color." Foreground="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,8,0,0" />
+     <Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="20" /><ColumnDefinition /></Grid.ColumnDefinitions>
+      <StackPanel><TextBlock Text="Tallas (ejemplo: XS,M,36,Única)" Style="{StaticResource Label}" /><TextBox x:Name="MatrixSizes" Text="M,L" MaxLength="400" /><TextBlock Text="Precio por variante" Style="{StaticResource Label}" /><TextBox x:Name="MatrixPrice" Text="50.00" MaxLength="30" /><TextBlock Text="Stock mínimo" Style="{StaticResource Label}" /><TextBox x:Name="MatrixMinimum" Text="2" MaxLength="7" /></StackPanel>
+      <StackPanel Grid.Column="2"><TextBlock Text="Colores (ejemplo: Negro,Blanco)" Style="{StaticResource Label}" /><TextBox x:Name="MatrixColors" Text="Negro,Blanco" MaxLength="800" /><TextBlock Text="Costo inicial por variante" Style="{StaticResource Label}" /><TextBox x:Name="MatrixCost" Text="20.00" MaxLength="30" /><TextBlock Text="Perfil de impuesto" Style="{StaticResource Label}" /><TextBox x:Name="MatrixTax" Text="demo-sin-impuesto" MaxLength="60" /></StackPanel>
+     </Grid>
+     <Button x:Name="MatrixButton" Content="Crear modelo y matriz" Click="Matrix_Click" HorizontalAlignment="Left" Margin="0,20,0,0" />
+    </StackPanel>
+   </TabItem>
+   <TabItem Header="Editar variante">
+    <StackPanel>
+     <TextBlock Text="Selecciona una variante del listado. El ID se conserva al editar y al archivar." Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,8,0,0" />
+     <Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="20" /><ColumnDefinition /></Grid.ColumnDefinitions>
+      <StackPanel><TextBlock Text="SKU" Style="{StaticResource Label}" /><TextBox x:Name="VariantSku" MaxLength="64" /><TextBlock Text="Talla" Style="{StaticResource Label}" /><TextBox x:Name="VariantSize" MaxLength="20" /><TextBlock Text="Orden de talla (0–1000)" Style="{StaticResource Label}" /><TextBox x:Name="VariantOrder" MaxLength="4" /><TextBlock Text="Precio" Style="{StaticResource Label}" /><TextBox x:Name="VariantPrice" MaxLength="30" /><TextBlock Text="Stock mínimo" Style="{StaticResource Label}" /><TextBox x:Name="VariantMinimum" MaxLength="7" /></StackPanel>
+      <StackPanel Grid.Column="2"><TextBlock Text="Unidad" Style="{StaticResource Label}" /><TextBox x:Name="VariantUnit" Text="prenda" MaxLength="20" /><TextBlock Text="Color" Style="{StaticResource Label}" /><TextBox x:Name="VariantColor" MaxLength="40" /><TextBlock Text="Perfil de impuesto" Style="{StaticResource Label}" /><TextBox x:Name="VariantTax" MaxLength="60" /><TextBlock Text="Costo inicial" Style="{StaticResource Label}" /><TextBox x:Name="VariantCost" MaxLength="30" /></StackPanel>
+     </Grid>
+     <TextBlock Text="Códigos: Code128:ABC;Ean13:4006381333931 (hasta 10, separados por ;)" Style="{StaticResource Label}" TextWrapping="Wrap" /><TextBox x:Name="VariantCodes" MaxLength="800" />
+     <WrapPanel Margin="0,20,0,0"><Button x:Name="SaveVariantButton" Content="Guardar variante" Click="SaveVariant_Click" Margin="0,0,12,8" /><Button x:Name="ArchiveVariantButton" Content="Archivar variante" Click="ArchiveVariant_Click" Style="{StaticResource Secondary}" Margin="0,0,12,8" /></WrapPanel>
+    </StackPanel>
+   </TabItem>
+   <TabItem Header="Archivos">
+    <StackPanel>
+     <TextBlock Text="Importa CSV UTF-8 o Excel (.xlsx). Los códigos, SKU y referencias de Excel deben estar guardados como texto. La plantilla usa punto decimal." Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,8,0,12" />
+     <WrapPanel><Button Content="Guardar plantilla" Click="Template_Click" Style="{StaticResource Secondary}" Margin="0,0,10,10" /><Button Content="Exportar catálogo" Click="Export_Click" Style="{StaticResource Secondary}" Margin="0,0,10,10" /><Button Content="Previsualizar ejemplo" Click="Demo_Click" Style="{StaticResource Secondary}" Margin="0,0,10,10" /></WrapPanel>
+     <Grid Margin="0,2,0,12"><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><ComboBox x:Name="ImportMode" SelectedIndex="0" SelectionChanged="ImportMode_Changed"><ComboBoxItem Content="Solo crear SKU nuevos" /><ComboBoxItem Content="Crear y actualizar por SKU" /></ComboBox><Button Grid.Column="1" Content="Elegir archivo y validar" Click="Import_Click" Margin="10,0,0,0" /></Grid>
+     <TextBlock x:Name="ImportSummary" Text="Ningún lote preparado. Previsualizar no modifica el catálogo." TextWrapping="Wrap" Foreground="{StaticResource Muted}" Margin="0,0,0,12" />
+     <DataGrid x:Name="PreviewGrid" Height="180"><DataGrid.Columns><DataGridTextColumn Header="Fila" Binding="{Binding Row}" Width="50" /><DataGridTextColumn Header="Acción" Binding="{Binding Action}" Width="85" /><DataGridTextColumn Header="SKU" Binding="{Binding Sku}" Width="150" /><DataGridTextColumn Header="Producto" Binding="{Binding Product}" Width="*" MinWidth="120" /><DataGridTextColumn Header="Precio" Binding="{Binding Price}" Width="80" /><DataGridTextColumn Header="Costo" Binding="{Binding Cost}" Width="80" /><DataGridTextColumn Header="Códigos" Binding="{Binding Codes}" Width="150" /></DataGrid.Columns></DataGrid>
+     <DataGrid x:Name="IssuesGrid" Height="125" Margin="0,12,0,0"><DataGrid.Columns><DataGridTextColumn Header="Fila" Binding="{Binding Row}" Width="50" /><DataGridTextColumn Header="Columna" Binding="{Binding Column}" Width="130" /><DataGridTextColumn Header="Corregir" Binding="{Binding Message}" Width="*" /></DataGrid.Columns></DataGrid>
+     <Button x:Name="ConfirmImportButton" Content="Confirmar lote validado" Click="ConfirmImport_Click" IsEnabled="False" HorizontalAlignment="Left" Margin="0,18,0,0" />
+    </StackPanel>
+   </TabItem>
+   <TabItem Header="Etiquetas">
+    <StackPanel>
+     <TextBlock Text="Selecciona una o varias filas del catálogo. La prueba individual usa el código elegido; el lote usa el primer código de cada variante." Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,8,0,0" />
+     <UniformGrid Columns="5" Margin="0,4,0,10">
+      <StackPanel Margin="0,0,10,0"><TextBlock Text="Ancho mm" Style="{StaticResource Label}" /><TextBox x:Name="LabelWidth" Text="60" MaxLength="5" /></StackPanel>
+      <StackPanel Margin="0,0,10,0"><TextBlock Text="Alto mm" Style="{StaticResource Label}" /><TextBox x:Name="LabelHeight" Text="40" MaxLength="5" /></StackPanel>
+      <StackPanel Margin="0,0,10,0"><TextBlock Text="Margen mm" Style="{StaticResource Label}" /><TextBox x:Name="LabelMargin" Text="2" MaxLength="5" /></StackPanel>
+      <StackPanel Margin="0,0,10,0"><TextBlock Text="Densidad DPI" Style="{StaticResource Label}" /><ComboBox x:Name="LabelDpi" SelectedIndex="0"><ComboBoxItem Content="203" /><ComboBoxItem Content="300" /></ComboBox></StackPanel>
+      <StackPanel><TextBlock Text="Copias por fila" Style="{StaticResource Label}" /><TextBox x:Name="LabelCopies" Text="1" MaxLength="2" /></StackPanel>
+     </UniformGrid>
+     <WrapPanel Margin="0,4,0,12"><CheckBox x:Name="LabelNameCheck" Content="Modelo" IsChecked="True" Margin="0,0,15,8" /><CheckBox x:Name="LabelSkuCheck" Content="SKU" IsChecked="True" Margin="0,0,15,8" /><CheckBox x:Name="LabelAttributesCheck" Content="Talla/color" IsChecked="True" Margin="0,0,15,8" /><CheckBox x:Name="LabelPriceCheck" Content="Precio" IsChecked="True" Margin="0,0,15,8" /><CheckBox x:Name="LabelCodeCheck" Content="Texto del código" IsChecked="True" Margin="0,0,15,8" /></WrapPanel>
+     <TextBlock Text="Código para prueba individual" Style="{StaticResource Label}" /><ComboBox x:Name="LabelCode" DisplayMemberPath="Code" SelectedValuePath="Code" />
+     <WrapPanel Margin="0,16,0,16"><Button Content="Ver etiqueta" Click="PreviewLabel_Click" Margin="0,0,10,8" /><Button Content="Guardar formato" Click="SaveLabelSettings_Click" Style="{StaticResource Secondary}" Margin="0,0,10,8" /><Button Content="Guardar prueba PNG" Click="SaveLabel_Click" Style="{StaticResource Secondary}" Margin="0,0,10,8" /><Button Content="Imprimir prueba" Click="PrintTest_Click" Style="{StaticResource Secondary}" Margin="0,0,10,8" /><Button Content="Imprimir lote" Click="PrintBatch_Click" Style="{StaticResource Secondary}" Margin="0,0,10,8" /></WrapPanel>
+     <Border Background="#EDF2F7" Padding="14"><Image x:Name="LabelPreview" MaxWidth="500" MaxHeight="260" Stretch="Uniform" HorizontalAlignment="Left" /></Border>
+     <TextBlock Text="Calibra una impresión de prueba en el papel real antes del lote. El formato de papel y el área imprimible deben admitir las dimensiones elegidas." Foreground="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,12,0,0" />
+    </StackPanel>
+   </TabItem>
+  </TabControl>
+ </StackPanel>
+</UserControl>

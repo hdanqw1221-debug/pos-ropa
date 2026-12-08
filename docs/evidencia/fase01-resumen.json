@@ -1,0 +1,66 @@
+{
+  "fecha_local": "2026-12-07",
+  "zona_documentacion": "America/Bogota",
+  "version": "0.1.0",
+  "alcance": "Fases 00 y 01; fases 02 a 13 pendientes",
+  "entorno": {
+    "os": "Windows x64 10.0.17763",
+    "sdk": "10.0.400",
+    "desktop_runtime": "10.0.11"
+  },
+  "compilacion": {
+    "configuracion": "Release",
+    "errores": 0,
+    "advertencias": 0
+  },
+  "pruebas": {
+    "total": 31,
+    "aprobadas": 31,
+    "fallidas": 0,
+    "omitidas": 0,
+    "tiempos_trx": {
+      "creation": "2026-12-07T10:43:54.7639179-05:00",
+      "queuing": "2026-12-07T10:43:54.7639180-05:00",
+      "start": "2026-12-07T10:43:50.3209888-05:00",
+      "finish": "2026-12-07T10:44:42.8285900-05:00"
+    },
+    "reporte_completo": "artifacts/test-results/fase01.trx"
+  },
+  "interfaz": {
+    "modo": "WPF sin ventana visible, base aislada y contraseñas aleatorias",
+    "comprobaciones": [
+      "Asistente de primera ejecución",
+      "Inicio de sesión desde formulario",
+      "Alta de cajero.ana",
+      "Alta de cajero.luis",
+      "Tres cuentas persistidas y visibles",
+      "Integridad SQLite desde caso de uso",
+      "Auditoría mostrada con fecha local",
+      "Panel protegido al bloquear",
+      "Desbloqueo desde formulario",
+      "Acceso como cajero",
+      "Acciones administrativas ocultas al cajero"
+    ],
+    "resultado": "aprobado",
+    "reporte_completo": "artifacts/ui/resultado-ui.json",
+    "capturas": [
+      "docs/evidencia/inicio.png",
+      "docs/evidencia/usuarios.png"
+    ]
+  },
+  "trazabilidad": {
+    "requisitos": 80,
+    "reglas_generales": 8,
+    "escenarios_comerciales_pendientes": 12
+  },
+  "comando_reproducible": "powershell -NoProfile -File scripts/verify.ps1 -IncludeUi",
+  "consulta_vulnerabilidades": "dotnet list PosRopa.sln package --vulnerable --include-transitive --format json: salida sin paquetes con avisos",
+  "sha256_prompt_original": "1e2982bbdfa6d956aa6f9bbaf7a418d694875102af81d6625745b44d87c79d7b",
+  "pendiente_validacion": [
+    "Eventos reales de bloqueo y suspensión de Windows",
+    "Teclado físico y escalas de pantalla",
+    "Escáner, impresora y cajón físicos",
+    "Instalador y recuperación guiada",
+    "Módulos comerciales e integraciones de fases posteriores"
+  ]
+}

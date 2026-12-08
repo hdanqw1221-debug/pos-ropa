@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <ItemGroup>
+    <ProjectReference Include="../PosRopa.Application/PosRopa.Application.csproj" />
+    <ProjectReference Include="../PosRopa.Infrastructure/PosRopa.Infrastructure.csproj" />
+    <Content Include="../../docs/openapi.json" Link="openapi.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,129 @@
+{
+  "perfil": "Demostración ficticia, sin efectos fiscales",
+  "usuarios": [
+    {
+      "usuario": "cajero.ana",
+      "nombre": "Ana Demo",
+      "rol": "Cashier"
+    },
+    {
+      "usuario": "cajero.luis",
+      "nombre": "Luis Demo",
+      "rol": "Cashier"
+    }
+  ],
+  "ubicaciones": [
+    "Mostrador",
+    "Bodega"
+  ],
+  "casos": [
+    {
+      "id": "V1",
+      "accion": "Escanear dos veces una camiseta M negra y cobrar",
+      "esperado": "Dos unidades en la línea y dos unidades menos de esa variante.",
+      "estado": "pendiente",
+      "datos": "catalogo-demo.csv",
+      "moneda_demo": "COP",
+      "escala": 2
+    },
+    {
+      "id": "V2",
+      "accion": "Confirmar venta de 100 con tarjeta de 40 y efectivo recibido de 80",
+      "esperado": "Cambio de 20, tarjeta de 40 y 60 de efectivo neto en el turno.",
+      "estado": "pendiente",
+      "datos": "catalogo-demo.csv",
+      "moneda_demo": "COP",
+      "escala": 2
+    },
+    {
+      "id": "V3",
+      "accion": "Simular doble clic y reinicio después de confirmar",
+      "esperado": "Un ticket, un conjunto de pagos y un único egreso de stock.",
+      "estado": "pendiente",
+      "datos": "catalogo-demo.csv",
+      "moneda_demo": "COP",
+      "escala": 2
+    },
+    {
+      "id": "V4",
+      "accion": "Aplicar descuento global de 0,01 a tres líneas de igual base",
+      "esperado": "El descuento se asigna de forma determinista y la suma de líneas coincide con el total.",
+      "estado": "pendiente",
+      "datos": "catalogo-demo.csv",
+      "moneda_demo": "COP",
+      "escala": 2
+    },
+    {
+      "id": "C1",
+      "accion": "Abrir con 50, registrar 100 en cobros netos, devolver 20, retirar 30 y contar 98",
+      "esperado": "Esperado de 100 y diferencia de −2.",
+      "estado": "pendiente",
+      "datos": "catalogo-demo.csv",
+      "moneda_demo": "COP",
+      "escala": 2
+    },
+    {
+      "id": "C2",
+      "accion": "Pulsar cierre mientras se intenta confirmar una venta en la misma caja",
+      "esperado": "Venta incluida en el cierre o venta rechazada por turno cerrado, según el orden confirmado por la base.",
+      "estado": "pendiente",
+      "datos": "catalogo-demo.csv",
+      "moneda_demo": "COP",
+      "escala": 2
+    },
+    {
+      "id": "I1",
+      "accion": "Intentar vender la última prenda simultáneamente desde dos terminales",
+      "esperado": "Solo una venta se confirma y el stock final es cero.",
+      "estado": "pendiente",
+      "datos": "catalogo-demo.csv",
+      "moneda_demo": "COP",
+      "escala": 2
+    },
+    {
+      "id": "D1",
+      "accion": "Devolver por partes un ticket con descuento e impuesto",
+      "esperado": "Las cantidades e importes devueltos quedan limitados al original, con redondeo reconciliado.",
+      "estado": "pendiente",
+      "datos": "catalogo-demo.csv",
+      "moneda_demo": "COP",
+      "escala": 2
+    },
+    {
+      "id": "A1",
+      "accion": "Apartar por 100, recibir 20 de abono y completar con 80",
+      "esperado": "Stock comprometido y luego entregado una vez. Los turnos registran 20 y 80 en las fechas respectivas.",
+      "estado": "pendiente",
+      "datos": "catalogo-demo.csv",
+      "moneda_demo": "COP",
+      "escala": 2
+    },
+    {
+      "id": "H1",
+      "accion": "Interrumpir impresión después de confirmar y reimprimir",
+      "esperado": "Se recupera el ticket sin nuevo cobro, egreso de stock ni apertura del cajón.",
+      "estado": "pendiente",
+      "datos": "catalogo-demo.csv",
+      "moneda_demo": "COP",
+      "escala": 2
+    },
+    {
+      "id": "P1",
+      "accion": "Perder la respuesta de una autorización externa y volver a consultar",
+      "esperado": "La operación queda conciliada y solo hay un cobro aprobado.",
+      "estado": "pendiente",
+      "datos": "catalogo-demo.csv",
+      "moneda_demo": "COP",
+      "escala": 2
+    },
+    {
+      "id": "R1",
+      "accion": "Vender sin internet en modo local, respaldar y restaurar",
+      "esperado": "Se recuperan ticket, stock, turno y arqueo con los importes originales.",
+      "estado": "pendiente",
+      "datos": "catalogo-demo.csv",
+      "moneda_demo": "COP",
+      "escala": 2
+    }
+  ]
+}

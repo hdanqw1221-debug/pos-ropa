@@ -1,0 +1,90 @@
+{
+  "fecha_local": "2026-12-07",
+  "zona_documentacion": "America/Bogota",
+  "version": "0.2.0",
+  "estado": "aprobado",
+  "alcance": "Fase 02 sobre base de fases 00 y 01; fases 03 a 13 pendientes",
+  "entorno": {
+    "os": "Windows x64 10.0.17763",
+    "sdk": "10.0.400",
+    "desktop_runtime": "10.0.11"
+  },
+  "compilacion": {
+    "configuracion": "Release",
+    "errores": 0,
+    "advertencias": 0
+  },
+  "pruebas": {
+    "total": 71,
+    "base_fases00_01": 31,
+    "catalogo_fase02": 40,
+    "aprobadas": 71,
+    "fallidas": 0,
+    "omitidas": 0,
+    "tiempos_trx": {
+      "creation": "2026-12-07T11:31:55.5905503-05:00",
+      "queuing": "2026-12-07T11:31:55.5905505-05:00",
+      "start": "2026-12-07T11:31:51.8154124-05:00",
+      "finish": "2026-12-07T11:33:32.1630440-05:00"
+    },
+    "reporte_completo": "artifacts/test-results/fase02.trx"
+  },
+  "interfaz": {
+    "estado": "passed",
+    "modo": "WPF offscreen, no hardware",
+    "comprobaciones": [
+      "Asistente de primera ejecución",
+      "Inicio de sesión desde formulario",
+      "Alta de cajero.ana",
+      "Alta de cajero.luis",
+      "Tres cuentas persistidas y visibles",
+      "Vista previa de plantilla desde formulario",
+      "Previsualizar no escribe catálogo",
+      "Importación de seis variantes desde formulario",
+      "Matriz dos tallas por dos colores desde formulario",
+      "Edición de variante con código EAN adicional",
+      "Código adicional resuelve la variante editada",
+      "Excel exportado conserva códigos y permite reimportación",
+      "Reimportación Excel por SKU",
+      "Etiqueta PNG completa decodificada a su código original",
+      "Etiqueta conserva densidad física configurada",
+      "Integridad SQLite desde caso de uso",
+      "Auditoría mostrada con fecha local",
+      "Panel protegido al bloquear",
+      "Desbloqueo desde formulario",
+      "Acceso como cajero",
+      "Acciones administrativas ocultas al cajero",
+      "Cajero consulta catálogo sin costos ni acciones administrativas"
+    ],
+    "cantidad": 22,
+    "reporte_completo": "artifacts/ui-fase02/resultado-ui.json",
+    "capturas_versionadas": [
+      "docs/evidencia/fase02-catalogo.png",
+      "docs/evidencia/fase02-catalogo-cajero.png",
+      "docs/evidencia/fase02-etiqueta.png"
+    ]
+  },
+  "plantillas": [
+    "samples/plantilla-catalogo.csv",
+    "samples/plantilla-catalogo.xlsx"
+  ],
+  "migraciones": {
+    "actual": 3,
+    "actualizacion_v2_v3": "probada con maestro y credenciales",
+    "001_002": "coinciden con checksums en base de evidencia de fase01"
+  },
+  "dependencias_nuevas": {
+    "ClosedXML": "0.105.1",
+    "ZXing.Net": "0.16.11"
+  },
+  "consulta_vulnerabilidades": "dotnet list PosRopa.sln package --vulnerable --include-transitive --format json: sin paquetes con avisos devueltos",
+  "sha256_prompt_original": "1e2982bbdfa6d956aa6f9bbaf7a418d694875102af81d6625745b44d87c79d7b",
+  "comando_reproducible": "powershell -NoProfile -File scripts/verify.ps1 -IncludeUi",
+  "pendientes": [
+    "Calibracion y escaneo fisicos de etiquetas",
+    "Pruebas manuales de eventos Windows y teclado",
+    "Inventario y compras en fase03",
+    "Ventas y fases comerciales posteriores",
+    "Pagos/fiscalidad, red, instalador y recuperacion de fases posteriores"
+  ]
+}
