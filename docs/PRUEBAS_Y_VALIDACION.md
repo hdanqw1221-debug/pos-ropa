@@ -26,8 +26,8 @@ La preparación verifica el hash y firma del compilador Inno Setup descargado. L
 | Ensayo | Resultado | Evidencia |
 | --- | --- | --- |
 | Build completo | Cero errores/advertencias, ocho proyectos | Ejecución de `scripts/verify.ps1` |
-| xUnit | 195 aprobadas, 0 fallidas, 0 omitidas; 3 min 10 s | `artifacts/test-results/final.trx` |
-| Revisión final de impresión concurrente | 18 casos aprobados de DeliveryTests, uno adicional al corte completo | `artifacts/test-results/delivery-last-check.trx` |
+| xUnit final | 196 aprobadas, 0 fallidas, 0 omitidas; 3 min 49 s | `artifacts/test-results/release-final.trx` |
+| Revisión de impresión concurrente | 18 casos aprobados de DeliveryTests; también incluidos en el corte completo final | `artifacts/test-results/delivery-last-check.trx` |
 | WPF local | 46 comprobaciones correctas | `artifacts/ui-final/resultado-ui.json` |
 | WPF avanzado | 25 comprobaciones, 14 capturas, bindings sin errores | `artifacts/advanced-final-verify/resultado.json` |
 | API central | 48 comprobaciones correctas | `artifacts/network-final/run-615219d1209745b48ce24fb4f980d278/resultado-red.json` |

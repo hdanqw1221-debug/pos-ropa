@@ -6,6 +6,9 @@ cambios, clientes, apartados, regalos, reportes y operación mediante servidor c
 Los permisos se comprueban en los casos de uso. Los cobros, saldos y movimientos de
 stock se confirman juntos y conservan un identificador para recuperar reintentos.
 
+[Repositorio privado](https://github.com/hdanqw1221-debug/pos-ropa) ·
+[Descargar instalador](https://github.com/hdanqw1221-debug/pos-ropa/releases/tag/v0.3.0)
+
 El país, la moneda y las políticas iniciales son de demostración. Los adaptadores
 bancarios y fiscales incluidos son simuladores; su activación en un comercio real
 requiere proveedor y validación propios. El [estado de entrega](docs/ESTADO.md)

@@ -30,7 +30,7 @@ El repositorio inicial contenía únicamente el prompt. Ahora tiene ocho proyect
 | Comprobación | Resultado / evidencia |
 | --- | --- |
 | Restauración bloqueada y compilación Release | Ocho proyectos, cero errores y advertencias; `scripts/verify.ps1`. |
-| Suite xUnit completa | **195 aprobadas, cero fallidas u omitidas**; `artifacts/test-results/final.trx`. Ensayo final de impresión concurrente: 18 casos de DeliveryTests aprobados en `delivery-last-check.trx`, incluido un caso adicional. |
+| Suite xUnit completa final | **196 aprobadas, cero fallidas u omitidas**; `artifacts/test-results/release-final.trx`, 3 min 49 s. Incluye la protección de originales concurrentes. |
 | Recorrido WPF local | **46 comprobaciones**; `artifacts/ui-final/resultado-ui.json`: incluye compra parcial, lector Enter/Tab y cobro, venta mixta, devolución, apartado, exportaciones, cierre y restauración. |
 | Configuración avanzada WPF | **25 comprobaciones**, 14 capturas y sin errores de binding; `artifacts/advanced-final-verify/resultado.json`. |
 | Servicio HTTP real | **48 comprobaciones**; `artifacts/network-final/run-615219d1209745b48ce24fb4f980d278/resultado-red.json`: última unidad, respuesta perdida, sucursales, permisos, exportaciones y límite de acceso. |
@@ -43,6 +43,9 @@ El repositorio inicial contenía únicamente el prompt. Ahora tiene ocho proyect
 Las comprobaciones incluyen cierre imprimible y sufijo del lector. El ensayo de instalador utiliza su propio AppId, directorio y registro; no modifica la instalación ni los datos normales del operador. La actualización de paquetes usa el mismo payload en dos versiones: la conservación de datos entre esquemas se comprueba por separado en la suite de migraciones.
 
 Capturas seleccionadas: [inventario](evidencia/fase03-inventario.png), [venta](evidencia/fase04-venta.png), [cierre](evidencia/fase06-cierre-impreso.png), [integración simulada](evidencia/fase10-integracion-simulada.png) y [respaldos](evidencia/fase12-respaldos.png).
+
+Resumen versionado: [evidencia de fases 03–13](evidencia/fase03-13-resumen.json).
+Código publicado en el [repositorio privado](https://github.com/hdanqw1221-debug/pos-ropa), con rama main y workflow Windows para push/pull request.
 
 Reproducción completa:
 
