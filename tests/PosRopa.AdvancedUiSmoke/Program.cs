@@ -27,11 +27,16 @@ internal static class Program
     [STAThread]
     private static int Main(string[] args)
     {
-        var output = Path.GetFullPath(args.Length >= 1 ? args[0] : "artifacts/advanced-final");
+        var remote = false; string? serverDll = null; var positional = new List<string>();
+        for (var index = 0; index < args.Length; index++)
+            if (args[index] == "--remote") remote = true;
+            else if (args[index] == "--server-dll" && index + 1 < args.Length) serverDll = args[++index];
+            else positional.Add(args[index]);
+        var output = Path.GetFullPath(positional.Count >= 1 ? positional[0] : remote ? "artifacts/remote-workspace-final" : "artifacts/advanced-final");
         Directory.CreateDirectory(output);
         var app = new System.Windows.Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
         // Se cargan únicamente estilos: el App de producción también programa su arranque desde el constructor WPF.
-        var workspace = args.Length >= 2 ? args[1] : Directory.GetCurrentDirectory();
+        var workspace = positional.Count >= 2 ? positional[1] : Directory.GetCurrentDirectory();
         XNamespace presentation = "http://schemas.microsoft.com/winfx/2006/xaml/presentation";
         var document = XDocument.Load(Path.Combine(workspace, "src", "PosRopa.Desktop", "App.xaml"));
         var resources = new XElement(presentation + "ResourceDictionary",
@@ -46,7 +51,9 @@ internal static class Program
         {
             try
             {
-                await Run(output);
+                if (remote) await RemoteWorkspaceSmoke.Run(output, Path.GetFullPath(serverDll ?? throw new ArgumentException("El modo --remote requiere --server-dll.")), Check,
+                    (window, name) => Capture(window, output, name));
+                else await Run(output);
                 File.WriteAllText(Path.Combine(output, "resultado.json"), JsonSerializer.Serialize(new
                 {
                     success = true, utc = DateTimeOffset.UtcNow, checks = Checks, captures = Captures,
@@ -95,11 +102,12 @@ internal static class Program
         var control = new AdvancedOperationsControl(service, Execute);
         var window = new Window { Width = 1280, Height = 1000, Content = control, Background = Brushes.White };
         control.Refresh();
-        foreach (var page in new[] { "policy", "prices", "counts", "denominations", "printer", "backup", "integrations", "exchanges" })
+        foreach (var page in new[] { "policy", "prices", "counts", "denominations", "printer", "backup", "integrations", "exchanges", "terminals" })
         {
             control.SelectPage(page); Capture(window, output, "advanced-" + page + ".png");
         }
-        Check("Ocho pestañas autorizadas se renderizan sin ventana visible", Captures.Count == 8);
+        Check("Nueve pestañas autorizadas se renderizan sin ventana visible", Captures.Count == 9);
+        control.SelectPage("terminals"); Checks.AddRange(await control.RunTerminalSmokeAsync()); Capture(window, output, "advanced-terminals-registered.png");
 
         Text(control, "_returnDays", "25"); Text(control, "_discountLimit", "20");
         Field<CheckBox>(control, "_autoOpenDrawer").IsChecked = true; Field<CheckBox>(control, "_autoPrintTickets").IsChecked = true;
@@ -198,6 +206,7 @@ internal static class Program
         await Invoke(control, "CancelAdvancedLayawayAsync");
         Check("Formulario cancela apartado seleccionado sin duplicar movimientos", service.ListLayaways().Single(item => item.Id == cancellable.Id).Status == LayawayStatus.Cancelled);
         control.SelectPage("exchanges"); Capture(window, output, "advanced-exchanges-completed.png");
+        await Invoke(control, "SubmitDenominationsAsync");
         await Invoke(control, "CloseCountedShiftAsync");
         Check("Cierre desde denominaciones conserva efectivo esperado", service.ListShifts().Single().Shift is { ClosedUtc: not null, ExpectedMinor: 20000, CountedMinor: 20000 });
         var previousPrints = printer.PrintCount; var previousDrawer = printer.DrawerCount;
@@ -210,10 +219,12 @@ internal static class Program
 
         service.CreateUser(new("cajero", "Cajero del ensayo", UserRole.Cashier, password)); service.Logout(); service.Login("cajero", password); control.Refresh();
         var pages = Field<Dictionary<string, TabItem>>(control, "_pages");
-        Check("Cajero no ve política, precios, conteos, impresora, respaldos ni cambios", new[] { "policy", "prices", "counts", "printer", "backup", "exchanges" }.All(key => pages[key].Visibility == Visibility.Collapsed));
+        Check("Cajero no ve política, precios, conteos, impresora, respaldos, cambios ni registro de terminales", new[] { "policy", "prices", "counts", "printer", "backup", "exchanges", "terminals" }.All(key => pages[key].Visibility == Visibility.Collapsed));
         control.SelectPage("integrations"); Capture(window, output, "advanced-cashier.png");
         Check("Cajero no ve registros de pagos del administrador", Field<DataGrid>(control, "_paymentsGrid").Items.Count == 0);
         window.Close();
+        await ProductionUiSmoke.Run(output, Check, (prepared, name) => Capture(prepared, output, name));
+        await DatabaseImportUiSmoke.Run(output, Check, (imported, name) => Capture(imported, output, name));
     }
 
     private static T Field<T>(AdvancedOperationsControl control, string name) =>
@@ -234,7 +245,15 @@ internal static class Program
     {
         var content = window.Content as FrameworkElement ?? throw new InvalidOperationException("Falta el contenido visual.");
         content.Measure(new Size(1280, 1000)); content.Arrange(new Rect(0, 0, 1280, 1000)); content.UpdateLayout();
-        var bitmap = new RenderTargetBitmap(1280, 1000, 96, 96, PixelFormats.Pbgra32); bitmap.Render(content);
+        var bitmap = new RenderTargetBitmap(1280, 1000, 96, 96, PixelFormats.Pbgra32);
+        // El contenido aislado no hereda el fondo de Window; compón una base opaca antes de renderizarlo.
+        var background = new DrawingVisual();
+        using (var drawing = background.RenderOpen())
+        {
+            drawing.DrawRectangle(Brushes.White, null, new Rect(0, 0, 1280, 1000));
+            if (window.Background is not null) drawing.DrawRectangle(window.Background, null, new Rect(0, 0, 1280, 1000));
+        }
+        bitmap.Render(background); bitmap.Render(content);
         var encoder = new PngBitmapEncoder(); encoder.Frames.Add(BitmapFrame.Create(bitmap));
         using var stream = File.Create(Path.Combine(output, name)); encoder.Save(stream); Captures.Add(name);
     }

@@ -43,7 +43,7 @@ public sealed class OperationUncertainException(Guid operationId, string action,
 /// <summary>Cliente de la API central. Nunca escribe una copia local cuando el servidor está ausente.</summary>
 /// <remarks>La autorización se conserva solo en memoria. No desactiva la validación del certificado ni sigue redirecciones.
 /// Cada método de escritura exige un OperationId persistido por el llamador antes del envío.</remarks>
-public sealed class PosHttpClient : IDisposable
+public sealed partial class PosHttpClient : IDisposable
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
     private readonly HttpClient _http;

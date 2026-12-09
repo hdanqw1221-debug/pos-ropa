@@ -34,9 +34,7 @@ builder.Services.AddRateLimiter(options =>
 });
 
 var database = builder.Configuration["PosServer:DatabasePath"] ?? throw new InvalidOperationException("Configura PosServer:DatabasePath con una base existente y configurada.");
-database = Path.GetFullPath(database);
-if (database.StartsWith(@"\\", StringComparison.Ordinal) || new DriveInfo(Path.GetPathRoot(database)!).DriveType == DriveType.Network)
-    throw new InvalidOperationException("La base del servidor debe residir en su disco local; no se admiten recursos compartidos ni unidades de red.");
+database = SqlitePosStore.ValidateLocalDatabasePath(database);
 if (!File.Exists(database)) throw new InvalidOperationException("La base indicada no existe. Restaura primero un respaldo consistente configurado desde la aplicación local.");
 var rootStore = new SqlitePosStore(database);
 rootStore.Migrate();
@@ -46,6 +44,11 @@ var diagnosticLog = new DiagnosticLog(Path.Combine(Path.GetDirectoryName(databas
 var imagesDirectory = builder.Configuration["PosServer:ImagesDirectory"] ?? Path.GetFullPath(Path.Combine(Path.GetDirectoryName(database)!, "..", "images"));
 builder.Services.AddHostedService(_ => new CentralBackupWorker(new BackupCoordinator(rootStore, imagesDirectory), diagnosticLog));
 var sessions = new ConcurrentDictionary<string, CentralSession>(StringComparer.Ordinal);
+PosService CreateService(Guid terminalId)
+{
+    var printer = new ReceiptPrinter();
+    return new PosService(new SqlitePosStore(database, terminalId), new Pbkdf2PasswordHasher(), receiptPrinter: printer, drawerController: printer);
+}
 var app = builder.Build();
 
 // La capa HTTP solo elige casos de uso finitos. Los permisos y las transacciones pertenecen a PosService.
@@ -129,7 +132,7 @@ app.MapPost("/api/login", (ServerLoginRequest request) =>
         throw new PosException("validation", "Introduce terminal, usuario y contraseña válidos.");
     foreach (var pair in sessions.Where(pair => pair.Value.ExpiresUtc <= DateTimeOffset.UtcNow)) sessions.TryRemove(pair.Key, out _);
     if (sessions.Count >= 2000) throw new PosException("session_capacity", "Hay demasiadas sesiones activas. Intenta más tarde.");
-    var service = new PosService(new SqlitePosStore(database, request.TerminalId), new Pbkdf2PasswordHasher());
+    var service = CreateService(request.TerminalId);
     var user = service.Login(request.Username, request.Password);
     service.EnsureTerminalAccess();
     var dashboard = service.GetDashboard();
@@ -147,8 +150,12 @@ app.MapGet("/api/locations", (HttpContext context) => Service(context).GetInvent
 app.MapGet("/api/inventory", (HttpContext context) => Service(context).GetInventory());
 app.MapPost("/api/inventory/query", (HttpContext context, InventoryFilter filter) => Service(context).GetInventory(filter));
 app.MapPost("/api/inventory/adjust", (HttpContext context, StockAdjustmentRequest request) => Service(context).AdjustStock(request));
+app.MapPost("/api/inventory/condition", (HttpContext context, StockConditionCommand request) => Service(context).ChangeStockCondition(request.OperationId, request.VariantId, request.LocationId, request.From, request.To, request.Quantity, request.ExpectedSourceVersion, request.ExpectedTargetVersion, request.Reason));
+app.MapGet("/api/inventory/ledger", (HttpContext context, Guid? variantId, Guid? locationId) => Service(context).GetInventoryLedger(variantId, locationId));
 app.MapGet("/api/suppliers", (HttpContext context) => Service(context).GetSuppliers());
 app.MapPost("/api/suppliers", (HttpContext context, SupplierCreateCommand request) => Service(context).CreateSupplier(request.OperationId, request.Supplier));
+app.MapPost("/api/suppliers/{id:guid}/update", (HttpContext context, Guid id, SupplierSaveCommand request) =>
+{ if (request.Supplier is null || request.Supplier.Id != id) throw new PosException("validation", "El proveedor no coincide con la ruta."); return Service(context).UpdateSupplier(request.OperationId, request.Supplier); });
 app.MapGet("/api/purchases", (HttpContext context) => Service(context).GetPurchaseOrders());
 app.MapPost("/api/purchases", (HttpContext context, CreatePurchaseOrderRequest request) =>
 { RequireList(request.Lines, "líneas"); return Service(context).CreatePurchaseOrder(request); });
@@ -156,33 +163,51 @@ app.MapPost("/api/purchases/receive", (HttpContext context, ReceivePurchaseReque
 { RequireList(request.Lines, "líneas"); return Service(context).ReceivePurchase(request); });
 app.MapPost("/api/purchases/return", (HttpContext context, ReturnPurchaseRequest request) =>
 { RequireList(request.Lines, "líneas"); return Service(context).ReturnPurchase(request); });
+app.MapPost("/api/purchases/{id:guid}/cancel", (HttpContext context, Guid id, VersionedCommand request) => Service(context).CancelPurchaseOrder(request.OperationId, id, request.ExpectedVersion, request.Reason));
 app.MapGet("/api/transfers", (HttpContext context) => Service(context).GetStockTransfers());
 app.MapPost("/api/transfers", (HttpContext context, TransferDraft request) =>
 { RequireList(request.Lines, "líneas"); return Service(context).CreateStockTransfer(request); });
 app.MapPost("/api/transfers/{id:guid}/dispatch", (HttpContext context, Guid id, VersionedCommand request) => Service(context).DispatchStockTransfer(request.OperationId, id, request.ExpectedVersion));
 app.MapPost("/api/transfers/receive", (HttpContext context, ReceiveTransferRequest request) =>
 { RequireList(request.Lines, "líneas"); return Service(context).ReceiveStockTransfer(request); });
+app.MapPost("/api/transfers/{id:guid}/cancel", (HttpContext context, Guid id, VersionedCommand request) => Service(context).CancelStockTransfer(request.OperationId, id, request.ExpectedVersion, request.Reason));
 app.MapGet("/api/shifts", (HttpContext context) => Service(context).ListShifts());
 app.MapPost("/api/shifts/open", (HttpContext context, OpenShiftCommand request) => Service(context).OpenShift(request.OperationId, request.OpeningMinor));
+app.MapGet("/api/shifts/{id:guid}/entries", (HttpContext context, Guid id) => Service(context).GetShiftCashEntries(id));
 app.MapPost("/api/shifts/move", (HttpContext context, CashMoveCommand request) => Service(context).MoveCash(request.OperationId, request.AmountMinor, request.Reason));
 app.MapPost("/api/shifts/count", (HttpContext context, CashCountCommand request) => Service(context).SubmitCashCount(request.OperationId, request.CountedMinor, request.Denominations, request.Reason));
 app.MapPost("/api/shifts/close", (HttpContext context, CloseShiftCommand request) => Service(context).CloseShift(request.OperationId, request.CountId, request.Reason));
+app.MapGet("/api/shifts/pending-approval", (HttpContext context) => Service(context).GetPendingShiftClosures());
+app.MapPost("/api/shifts/{id:guid}/approve-close", (HttpContext context, Guid id, ShiftClosureApprovalCommand request) => Service(context).ApproveAndCloseShift(request.OperationId, id, request.CountId, request.ExpectedLedgerVersion, request.Reason));
 app.MapGet("/api/sales", (HttpContext context) => Service(context).ListSales());
 app.MapGet("/api/sales/{id:guid}", (HttpContext context, Guid id) => Service(context).GetSale(id));
+app.MapPost("/api/sales/authorize-discount", (HttpContext context, DiscountAuthorizationCommand request) => Service(context).AuthorizeSupervisorDiscount(request));
 app.MapPost("/api/sales/quote", (HttpContext context, SaleRequest request) =>
 { ValidateSale(request); return Service(context).QuoteSale(request); });
 app.MapPost("/api/sales", (HttpContext context, SaleRequest request) =>
 { ValidateSale(request); return Service(context).ConfirmSale(request); });
+app.MapGet("/api/returns", (HttpContext context) => Service(context).ListReturns());
 app.MapPost("/api/returns", (HttpContext context, ReturnRequest request) =>
 { RequireList(request.Lines, "líneas"); return Service(context).ReturnSale(request); });
+app.MapPost("/api/exchanges/quote", (HttpContext context, ExchangeQuoteCommand request) =>
+{ RequireList(request.Returned, "devoluciones"); RequireList(request.Replacement, "reemplazos"); return Service(context).QuoteExchangeWithCredit(request.SaleId, request.Returned, request.LocationId, request.Replacement); });
+app.MapPost("/api/exchanges", (HttpContext context, ExchangeWithCreditCommand request) =>
+{ RequireList(request.Returned, "devoluciones"); RequireList(request.Replacement, "reemplazos"); RequireList(request.Difference, "diferencia"); return Service(context).ExchangeWithCredit(request.OperationId, request.SaleId, request.Returned, request.LocationId, request.Replacement, request.Difference, request.Reason); });
+app.MapGet("/api/pos/runtime", (HttpContext context) => Service(context).GetPosRuntimeState());
+app.MapGet("/api/terminal/dispatch-location", (HttpContext context) => Service(context).GetTerminalDispatchLocation());
+app.MapPost("/api/terminal/dispatch-location", (HttpContext context, TerminalDispatchLocationCommand request) => Service(context).SaveTerminalDispatchLocation(request.LocationId));
 app.MapGet("/api/carts/suspended", (HttpContext context) => Service(context).ListSuspendedCarts());
 app.MapPost("/api/carts/suspended", (HttpContext context, SuspendCartCommand request) =>
 { if (request.Cart is null) throw new PosException("validation", "Falta el carrito."); RequireList(request.Cart.Lines, "líneas"); return Service(context).SuspendCart(request.OperationId, request.Cart); });
 app.MapPost("/api/carts/suspended/{id:guid}/recover", (HttpContext context, Guid id, OperationCommand request) => Service(context).RecoverSuspendedCart(request.OperationId, id));
 app.MapGet("/api/customers", (HttpContext context) => Service(context).ListCustomers());
+app.MapGet("/api/customers/{id:guid}/workspace", (HttpContext context, Guid id) => Service(context).GetCustomerWorkspace(id));
+app.MapPost("/api/customers/{id:guid}/loyalty/redeem", (HttpContext context, Guid id, LoyaltyRedeemCommand request) => Service(context).RedeemLoyalty(request.OperationId, id, request.Points));
+app.MapPost("/api/customers/loyalty/policy", (HttpContext context, LoyaltyPolicySaveCommand request) => Service(context).SaveLoyaltyPolicy(request.OperationId, request.Policy));
 app.MapPost("/api/customers", (HttpContext context, CustomerSaveCommand request) =>
 { if (request.Customer is null) throw new PosException("validation", "Falta el cliente."); return Service(context).SaveCustomer(request.OperationId, request.Customer); });
 app.MapGet("/api/layaways", (HttpContext context) => Service(context).ListLayaways());
+app.MapPost("/api/layaways/expire", (HttpContext context, OperationCommand request) => Service(context).ExpireDueLayaways(request.OperationId));
 app.MapPost("/api/layaways", (HttpContext context, LayawayCreateCommand request) =>
 { RequireList(request.Lines, "líneas"); return Service(context).CreateLayaway(request.OperationId, request.CustomerId, request.LocationId, request.Lines, request.DeadlineUtc, request.DepositMinor); });
 app.MapPost("/api/layaways/{id:guid}/deposit", (HttpContext context, Guid id, LayawayDepositCommand request) => Service(context).AddLayawayDeposit(request.OperationId, id, request.AmountMinor, request.Kind, request.Reference));
@@ -191,11 +216,25 @@ app.MapPost("/api/layaways/{id:guid}/complete", (HttpContext context, Guid id, L
 app.MapPost("/api/layaways/{id:guid}/cancel", (HttpContext context, Guid id, LayawayCancelCommand request) => Service(context).CancelLayaway(request.OperationId, id, request.Reason, request.Expire, request.AsStoreCredit));
 app.MapPost("/api/balances/gift", (HttpContext context, GiftIssueCommand request) => Service(context).IssueGiftCard(request.OperationId, request.AmountMinor, request.Reason, request.CustomerId));
 app.MapGet("/api/balances", (HttpContext context, string code) => Results.Json(Service(context).FindBalance(code)));
+app.MapGet("/api/balances/{id:guid}/history", (HttpContext context, Guid id) => Service(context).ListBalanceHistory(id));
+app.MapPost("/api/balances/{id:guid}/cancel", (HttpContext context, Guid id, ReasonCommand request) => Service(context).CancelBalance(request.OperationId, id, request.Reason));
+app.MapGet("/api/printer", (HttpContext context) => Service(context).GetPrinterWorkspace());
+app.MapPost("/api/printer/profile", (HttpContext context, PrinterProfile request) =>
+{ EscPosEncoder.Validate(request); Service(context).SavePrinterProfile(request); return new ServerAck(); });
+app.MapPost("/api/printer/ticket", (HttpContext context, TicketPrintCommand request) => Service(context).PrintTicket(request.OperationId, request.SaleId, request.Copy, request.Reason));
+app.MapPost("/api/printer/closure", (HttpContext context, ShiftClosurePrintCommand request) => Service(context).PrintShiftClosure(request.OperationId, request.ShiftId, request.Copy, request.Reason));
+app.MapPost("/api/printer/test", (HttpContext context, PrinterTestCommand request) => Service(context).PrintPrinterDiagnostic(request.OperationId));
+app.MapPost("/api/printer/drawer", (HttpContext context, DrawerOpenCommand request) => Service(context).OpenDrawer(request.OperationId, request.Reason));
 app.MapPost("/api/reports", (HttpContext context, ReportFilter request) => Service(context).GetOperationsReport(request));
+app.MapGet("/api/reports/options", (HttpContext context) => Service(context).GetReportingOptions());
+app.MapGet("/api/reports/documents/{id:guid}", (HttpContext context, Guid id) => Service(context).GetReportDocument(id));
+app.MapPost("/api/reports/shifts", (HttpContext context, ReportFilter request) => Service(context).GetClosedShiftReport(request));
 app.MapPost("/api/reports/inventory", (HttpContext context, InventoryReportFilter request) => Service(context).GetInventoryReport(request));
 app.MapPost("/api/reports/purchases", (HttpContext context, InventoryReportFilter request) => Service(context).GetPurchaseReport(request));
 app.MapPost("/api/reports/export-audit", (HttpContext context, ReportExportAuditCommand request) =>
 { Service(context).AuditExport(request.Kind, request.Reference); return new ServerAck(); });
+app.MapPost("/api/reports/authorize-export", (HttpContext context, ReportExportAuthorization request) =>
+{ Service(context).AuthorizeReportExport(request.IncludesCosts); return new ServerAck(); });
 app.MapGet("/api/terminals", (HttpContext context) => Service(context).ListTerminals());
 app.MapPost("/api/terminals", (HttpContext context, TerminalRegisterCommand request) =>
 { RequireList(request.AllowedUsers, "usuarios"); return Service(context).RegisterTerminal(request.OperationId, request.BranchId, request.BranchName, request.RegisterName, request.TerminalName, request.AllowedUsers); });

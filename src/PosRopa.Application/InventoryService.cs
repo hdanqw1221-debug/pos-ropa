@@ -17,6 +17,7 @@ public sealed partial class PosService
     public IReadOnlyList<InventoryStockItem> GetInventory(InventoryFilter? filter = null)
     {
         filter ??= new();
+        filter = filter with { Category = filter.Category ?? "", Size = filter.Size ?? "", Color = filter.Color ?? "" };
         lock (_gate) return store.Read(data =>
         {
             var actor = InventoryReader(data);
@@ -34,7 +35,7 @@ public sealed partial class PosService
             {
                 var balance = balances.GetValueOrDefault((entry.Variant.Id, location.Id, condition)) ?? new(entry.Variant.Id, location.Id, condition, 0, 0, 0, 0);
                 if (filter.OnlyBelowMinimum && (condition != InventoryCondition.Salable || balance.Available >= entry.Variant.MinimumStock)) continue;
-                if (condition != InventoryCondition.Salable && balance.Quantity == 0 && balance.Transit == 0) continue;
+                if (condition != InventoryCondition.Salable && balance.Quantity == 0 && balance.Transit == 0 && balance.Version == 0) continue;
                 result.Add(new(entry.Variant.Id, entry.Variant.Sku, entry.Product.Name, entry.Product.Category, entry.Variant.Size,
                     entry.Variant.Color, location.Id, location.Name, condition, balance.Quantity, balance.Reserved, balance.Available,
                     balance.Transit, entry.Variant.MinimumStock, balance.Version, costs ? InventoryCost.ToAmount(data.GetAverageCostMicros(entry.Variant.Id, profile.BranchId), profile.CurrencyScale) : null));
@@ -93,6 +94,7 @@ public sealed partial class PosService
             var actor = Require(data, Permissions.InventoryAdjust);
             return InventoryOnce(data, actor.Id, operationId, "supplier.create", draft, () =>
             {
+                if (draft is null) throw new PosException("validation", "Faltan los datos del proveedor.");
                 var name = CatalogRules.Text(draft.Name, "Proveedor", 150);
                 if (data.ListSuppliers().Any(supplier => supplier.Name.Equals(name, StringComparison.OrdinalIgnoreCase)))
                     throw new PosException("duplicate_supplier", "Ya existe un proveedor con ese nombre.");
@@ -453,7 +455,7 @@ public sealed partial class PosService
     }
     private static void InventoryLines<T, TKey>(IReadOnlyList<T> lines, Func<T, TKey> key)
     {
-        if (lines is null || lines.Count is < 1 or > 500 || lines.Select(key).Distinct().Count() != lines.Count)
+        if (lines is null || lines.Count is < 1 or > 500 || lines.Any(line => line is null) || lines.Select(key).Distinct().Count() != lines.Count)
             throw new PosException("validation", "La operación admite de una a 500 líneas sin variantes o líneas repetidas.");
     }
     private PurchaseOrderRecord InventoryOrder(IPosData data, Guid id, long version)
@@ -477,6 +479,10 @@ public sealed partial class PosService
     private static T InventoryOnce<T>(IPosData data, Guid actorId, Guid operationId, string kind, object payload, Func<T> operation)
     {
         if (operationId == Guid.Empty) throw new PosException("validation", "La operación necesita un identificador estable.");
+        if (data.GetOperation(operationId) is not null)
+            throw new PosException("operation_reused", "El identificador ya pertenece a una operación comercial. Conserva un identificador distinto para cada solicitud.");
+        if (data.ListState<IntegratedPaymentRecord>("integrated-payment").Any(payment => payment.SaleOperationId == operationId))
+            throw new PosException("operation_reused", "El identificador está reservado para una venta con pago integrado. Consulta su autorización antes de otra operación.");
         var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(payload))));
         var persisted = data.GetInventoryOperation(operationId);
         if (persisted is not null)

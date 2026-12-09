@@ -33,7 +33,7 @@ public sealed class DeliveryTests : IDisposable
     {
         var sale = Sale(); _printer.FailNext = true; var operation = Guid.NewGuid();
         var first = _service.PrintTicket(operation, sale.Id, false, "Original"); Assert.Equal("Uncertain", first.State);
-        Assert.Equal("print_uncertain", Assert.Throws<PosException>(() => _service.PrintTicket(operation, sale.Id, false, "Original")).Code);
+        Assert.Equal(first, _service.PrintTicket(operation, sale.Id, false, "Original"));
         var copy = _service.PrintTicket(Guid.NewGuid(), sale.Id, true, "Revisado sin papel"); Assert.Equal("Simulated", copy.State);
         Assert.Single(_service.ListSales()); Assert.Equal(4, _service.GetInventory().Single(item => item.LocationId == _location && item.Condition == InventoryCondition.Salable).Quantity);
         Assert.Equal(2, _printer.PrintCount); Assert.Equal(0, _printer.DrawerCount);
@@ -41,8 +41,8 @@ public sealed class DeliveryTests : IDisposable
     [Fact]
     public void DrawerAttemptCannotBeRepeatedByReusingTheOperation()
     {
-        var operation = Guid.NewGuid(); _service.OpenDrawer(operation, "Prueba de cajón");
-        Assert.Equal("drawer_attempted", Assert.Throws<PosException>(() => _service.OpenDrawer(operation, "Prueba de cajón")).Code);
+        var operation = Guid.NewGuid(); var first = _service.OpenDrawer(operation, "Prueba de cajón");
+        Assert.Equal(first, _service.OpenDrawer(operation, "Prueba de cajón"));
         Assert.Equal(1, _printer.DrawerCount); Assert.Equal(0, _printer.PrintCount);
     }
     [Fact]

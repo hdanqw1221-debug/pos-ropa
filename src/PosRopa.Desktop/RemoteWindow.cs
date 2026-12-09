@@ -26,7 +26,13 @@ public sealed class RemoteWindow : Window
     private readonly Button _pending = new() { Content = "Consultar operaciones pendientes", Margin = new Thickness(8, 16, 0, 16), Visibility = Visibility.Collapsed };
     private PosHttpClient _client;
     private RemoteOperationsUiAdapter? _adapter;
+    private SalesPosControl? _salesPos;
+    private CashRegisterControl? _cashRegister;
+    private SalesHistoryControl? _salesHistory;
     private OperationsControl? _operations;
+    private string _workspacePage = "sales";
+    private readonly WrapPanel _navBar = new() { Orientation = Orientation.Horizontal, Visibility = Visibility.Collapsed, Margin = new Thickness(22, 0, 22, 10) };
+    private readonly Dictionary<string, Button> _navButtons = [];
     private bool _busy;
     private bool _protectRequested;
 
@@ -48,8 +54,16 @@ public sealed class RemoteWindow : Window
         DockPanel.SetDock(_pending, Dock.Right); header.Children.Insert(1, _pending);
         header.Margin = new Thickness(0, 0, 0, 15); _identity.Margin = new Thickness(20, 16, 20, 16); _logout.Margin = new Thickness(16);
         DockPanel.SetDock(header, Dock.Top); root.Children.Add(header);
+        DockPanel.SetDock(_navBar, Dock.Top); root.Children.Add(_navBar);
         DockPanel.SetDock(_status, Dock.Bottom); root.Children.Add(_status);
         _content.Margin = new Thickness(22, 0, 22, 18); root.Children.Add(_content); Content = root;
+        foreach (var (key, label) in new[] { ("sales", "Ventas (POS)"), ("cash", "Caja y arqueo"), ("history", "Historial y cambios"), ("operations", "Operación completa") })
+        {
+            var btn = new Button { Content = label, Padding = new Thickness(12, 7, 12, 7), Margin = new Thickness(0, 0, 8, 4) };
+            btn.Click += (_, _) => NavigateRemote(key);
+            _navButtons[key] = btn;
+            _navBar.Children.Add(btn);
+        }
         ShowLogin();
         _password.KeyDown += async (_, e) =>
         {
@@ -66,7 +80,7 @@ public sealed class RemoteWindow : Window
         Closed += (_, _) =>
         {
             SystemEvents.SessionSwitch -= SessionSwitch; SystemEvents.PowerModeChanged -= PowerModeChanged;
-            _client.Dispose(); _adapter = null; _operations = null;
+            _client.Dispose(); _adapter = null; _operations = null; _salesPos = null; _cashRegister = null; _salesHistory = null;
         };
     }
 
@@ -74,7 +88,8 @@ public sealed class RemoteWindow : Window
         operationJournalPath: Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PosRopa", $"network-pending-{_terminal:D}.json"));
     private void ShowLogin()
     {
-        _adapter = null; _operations = null; _logout.Visibility = _pending.Visibility = Visibility.Collapsed;
+        _adapter = null; _operations = null; _salesPos = null; _cashRegister = null; _salesHistory = null;
+        _logout.Visibility = _pending.Visibility = _navBar.Visibility = Visibility.Collapsed;
         _identity.Text = $"POS Ropa · CENTRAL · {_server.GetLeftPart(UriPartial.Authority)}";
         var form = new StackPanel { Width = 400, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center };
         if (_username.Parent is Panel usernameParent) usernameParent.Children.Remove(_username);
@@ -102,9 +117,36 @@ public sealed class RemoteWindow : Window
     private void ShowOperations(ServerLoginResponse login)
     {
         _operations = new OperationsControl(_adapter!, RunAsync); _operations.Refresh();
-        _content.Content = _operations; _logout.Visibility = _pending.Visibility = Visibility.Visible;
+        _salesPos = new SalesPosControl(_adapter!, RunAsync, NavigateRemote);
+        _cashRegister = new CashRegisterControl(_adapter!, RunAsync, NavigateRemote);
+        _salesHistory = new SalesHistoryControl(_adapter!, RunAsync, NavigateRemote);
+        _navBar.Visibility = Visibility.Visible;
+        _logout.Visibility = _pending.Visibility = Visibility.Visible;
         _identity.Text = $"{login.Profile.StoreName} · {login.Profile.BranchName} · {login.Profile.RegisterName} · {login.Session.DisplayName} · CENTRAL";
         Title = $"{login.Profile.StoreName} · {login.Profile.RegisterName} · Servidor central";
+        NavigateRemote("sales");
+    }
+
+    private void NavigateRemote(string key)
+    {
+        if (_adapter is null) return;
+        if (_workspacePage == "sales" && key != "sales" && _salesPos?.HasPendingCart == true &&
+            !UiDialogs.Confirm(this, "Ticket en curso", "Tienes prendas pendientes en Ventas. ¿Deseas cambiar de vista?", "Cambiar", "Seguir en Ventas"))
+            return;
+        _workspacePage = key;
+        foreach (var pair in _navButtons)
+        {
+            var active = pair.Key == key;
+            pair.Value.Background = new SolidColorBrush(active ? Color.FromRgb(8, 126, 134) : Color.FromRgb(229, 236, 243));
+            pair.Value.Foreground = active ? Brushes.White : new SolidColorBrush(Color.FromRgb(24, 48, 68));
+        }
+        switch (key)
+        {
+            case "sales": _salesPos!.Refresh(); _content.Content = _salesPos; _salesPos.FocusSearchInput(); break;
+            case "cash": _cashRegister!.Refresh(); _content.Content = _cashRegister; break;
+            case "history": _salesHistory!.Refresh(); _content.Content = _salesHistory; break;
+            default: _operations!.Refresh(); _content.Content = _operations; break;
+        }
     }
     private string RecoverPending()
     {
@@ -187,6 +229,7 @@ public sealed class RemoteWindow : Window
         var login = await _client.LoginAsync(new(username, password, _terminal));
         _adapter = new RemoteOperationsUiAdapter(_client, login);
         await Task.Run(_adapter.Reload); ShowOperations(login);
+        NavigateRemote("operations");
         return await _operations!.RunDraftSmokeAsync();
     }
 }

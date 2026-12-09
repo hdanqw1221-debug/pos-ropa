@@ -1,10 +1,21 @@
 # Reportes y conciliación
 
-`GetOperationsReport` construye el reporte a partir de documentos confirmados y sus instantáneas. Requiere `reportes.consultar`; costos y utilidad solo se incluyen con `costos.consultar`. El reporte corresponde a la sucursal activa y usa fecha operativa de turno, con ambos extremos del período incluidos. `ReportFilter` admite además un cajero y un intervalo de hasta diez años.
+`GetOperationsReport` construye el reporte a partir de documentos confirmados y sus instantáneas. Requiere `reportes.consultar`; costos y utilidad solo se incluyen con `costos.consultar`. El reporte corresponde a la sucursal activa y usa fecha operativa de turno, con ambos extremos del período incluidos. `ReportFilter` admite cajero, producto, variante, categoría, talla, color, ubicación y un intervalo de hasta diez años.
 
 ## Consultar y seguir el origen
 
-En **Reportes**, elige desde y hasta y consulta el período. La pantalla presenta ventas, devoluciones, neto sin impuesto, impuesto neto, anticipos, regalos y cobros por medio; muestra costo y utilidad solo si el usuario tiene permiso. Los documentos individuales conservan su número e ID para volver al ticket y sus líneas.
+En **Operación de tienda → Reportes detallados**, elige el período y los filtros.
+Puedes agrupar ventas por día, cajero, producto, categoría, talla, color o SKU.
+Las pestañas muestran agrupaciones, líneas, inventario, compras, cierres y detalle.
+Selecciona una línea y pulsa **Abrir documento seleccionado**, o haz doble clic,
+para ver sus líneas históricas y medios de pago. Consultar documentos requiere
+permiso de reportes y no exige permiso de venta. Los costos permanecen ocultos
+si no están autorizados.
+
+Los filtros de prenda y ubicación afectan ventas y devoluciones. Cobros por medio,
+anticipos, regalos y cierres conservan el alcance de período/cajero y sucursal:
+no se atribuye artificialmente un anticipo o retiro de efectivo a una prenda.
+Proveedor filtra compras e inventario; solo bajo mínimo se aplica al inventario.
 
 `OperationsReport.Lines` detalla tipo, documento, fecha operativa, ID de origen, SKU, categoría, talla, color, cantidad, bruto sin impuesto, descuento de etiqueta, neto, impuesto, total y costo autorizado. Una devolución aparece con cantidades e importes negativos y referencia su propio documento; el número y SKU originales se obtienen del ticket enlazado. Los resultados operativos no toman precios o costos actuales del catálogo.
 
@@ -51,7 +62,7 @@ Modificar después el precio de catálogo a 999,00 no modifica esas cifras. El f
 
 ## Inventario, movimientos y rotación
 
-`GetInventoryReport(InventoryReportFilter)` reconstruye cantidades desde el libro de movimientos de la sucursal activa. Requiere `reportes.consultar` o `inventario.ajustar`; los costos requieren además `costos.consultar`. Admite período, ubicación, categoría, talla, color, proveedor y solo existencias por debajo del mínimo. El servicio admite períodos de hasta diez años. La pantalla local consulta el período; los filtros adicionales se exponen en el contrato del servicio.
+`GetInventoryReport(InventoryReportFilter)` reconstruye cantidades desde el libro de movimientos de la sucursal activa. Requiere `reportes.consultar` o `inventario.ajustar`; los costos requieren además `costos.consultar`. Admite período, ubicación, producto, variante, categoría, talla, color, proveedor y solo existencias por debajo del mínimo. El servicio admite períodos de hasta diez años. Los filtros están disponibles en la ventana local y central de reportes detallados.
 
 Cada fila corresponde a una variante, ubicación y condición. Presenta apertura anterior al primer día, cierre hasta el último día, reservas, tránsito, disponible vendible, mínimo, entradas, salidas, unidades vendidas netas y rotación. Disponible es cierre menos reservado para la condición vendible; las demás condiciones no ofrecen unidades disponibles para venta. La rotación es unidades vendidas netas divididas por el promedio de apertura y cierre; si el promedio no es positivo, se muestra sin base. Es una razón del período elegido, sin anualizar ni ponderar cada día.
 
@@ -67,9 +78,20 @@ El filtro de proveedor selecciona variantes presentes en órdenes de ese proveed
 
 ## Exportación
 
-En **Reportes**, la acción de exportación permite elegir `.csv`, `.xlsx` o `.pdf` en el selector de archivo. Las interfaces local y remota entregan un paquete con operación, inventario y compras del período. CSV y PDF incluyen las tres secciones; XLSX las separa en las hojas **Operación**, **Inventario** y **Compras**. El inventario incluye también su libro de movimientos y la fecha del costo promedio vigente. Los costos restringidos conservan esa restricción en la salida. El encabezado operativo incluye rango, moneda y filtro de cajero; las líneas conservan ID y dimensiones. `AuditExport` registra actor, tipo y referencia del período después de escribir correctamente la exportación.
+En **Reportes detallados**, la exportación permite elegir `.csv`, `.xlsx` o `.pdf`.
+Se exporta la misma instantánea que se consultó, con su agrupación, filtros y
+costos autorizados. Antes de escribir se revalidan reportes y permiso de costos;
+un cambio de rol impide exportar costos que ya no estén autorizados. XLSX contiene
+**Operación**, **Inventario**, **Compras**, **Cierres** y **Agrupado**. CSV y PDF
+incluyen las mismas secciones. El inventario conserva el libro de movimientos y
+la fecha del costo promedio vigente. El encabezado registra los filtros y el
+alcance de los flujos de caja. `AuditExport` registra el actor y la referencia
+después de escribir correctamente el archivo.
 
-`OperationsReportExporter.Write` también admite exportar solo operación si no recibe los otros dos reportes. El cliente remoto obtiene los tres por los endpoints autorizados antes de escribir; la operación central y el alcance de red se describen en [Modo de red](MODO_RED.md).
+`OperationsReportExporter.Write` conserva compatibilidad con los informes simples
+de una o tres secciones. La ventana detallada agrega cierres y agrupación. El
+cliente remoto consulta los casos de uso autorizados y revalida la exportación
+mediante el servidor; su alcance se describe en [Modo de red](MODO_RED.md).
 
 CSV usa UTF-8 con BOM y celdas entre comillas; protege el comienzo de fórmulas en textos. XLSX escribe celdas como valores literales. PDF produce un documento paginado sencillo, con fuente estándar y texto Latin-1; los alfabetos fuera de esa codificación no tienen cobertura tipográfica completa. Las cantidades e importes exportados no se obtienen de fórmulas ejecutables del libro.
 
@@ -77,6 +99,10 @@ Los importes operativos de salida se presentan con los decimales de la moneda. L
 
 ## Alcance y límites actuales
 
-Las líneas operativas incluyen categoría/talla/color y el reporte de inventario ofrece filtros por esas dimensiones, pero no existe un cubo interactivo de márgenes agrupados ni conciliación automática de comprobantes bancarios. Los turnos y diferencias se consultan mediante `ListShifts`, según [Caja y arqueo](CAJA_Y_ARQUEO.md). Los estados externos pendientes se consultan mediante el módulo de integraciones; no se convierten automáticamente en un pago recibido solo para cuadrar un reporte.
+Las agrupaciones muestran márgenes históricos autorizados y suman exactamente
+las líneas filtradas. Los cierres incluyen exclusivamente turnos cerrados de la
+sucursal, sin revelar el esperado de un arqueo abierto. No hay conciliación
+automática de comprobantes bancarios. Los estados externos pendientes se consultan
+en integraciones y no se convierten en pagos recibidos para cuadrar un reporte.
 
 La implementación está en `src/PosRopa.Application/ReportsService.cs`, `InventoryReportsService.cs` y `src/PosRopa.Infrastructure/OperationsReportExporter.cs`. Las pruebas comerciales verifican conciliación de ventas, devoluciones, costo histórico, anticipos, regalos y permisos; las de inventario y exportación cubren sus contratos específicos. Los resultados y límites de la validación vigente se mantienen en [Pruebas y validación](PRUEBAS_Y_VALIDACION.md) y [Estado de entrega](ESTADO.md).

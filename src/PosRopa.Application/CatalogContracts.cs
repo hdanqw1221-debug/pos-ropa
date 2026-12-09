@@ -9,7 +9,7 @@ public sealed record MatrixRequest(ProductDraft Product, IReadOnlyList<string> S
 public sealed record VariantDraft(string Sku, string Size, int SizeOrder, string Color, string Unit,
     decimal Price, decimal InitialCost, int MinimumStock, string TaxProfile, IReadOnlyList<BarcodeValue> Barcodes, bool Active = true);
 
-/// <summary>Vista de catálogo con costo anulable según permiso; stock no disponible antes de fase 03.</summary>
+/// <summary>Vista de catálogo con costo anulable según permiso; las existencias se consultan en el módulo de inventario.</summary>
 public sealed record CatalogItem(Guid ProductId, Guid VariantId, string Reference, string Name, string Category,
     string Brand, string Collection, string Season, string? ImageKey, bool ProductActive, long ProductVersion,
     string Sku, string Size, int SizeOrder, string Color, string Unit, decimal Price, decimal? InitialCost,

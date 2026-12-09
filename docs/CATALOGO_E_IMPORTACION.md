@@ -5,8 +5,7 @@
 En Catálogo puedes buscar por nombre, referencia, categoría, marca, colección,
 temporada, SKU, talla, color o código. La búsqueda ignora mayúsculas y tildes.
 Resolver código exige coincidencia exacta de texto y devuelve una única variante
-activa. Los códigos distinguen mayúsculas cuando son Code128. Incluir archivados
-permite consultar registros que no están disponibles para resolución de venta.
+activa. Los códigos distinguen mayúsculas cuando son Code128. Incluir archivados permite consultar registros que no están disponibles para resolución de venta. Cuando la sesión tiene permiso de venta, catálogo o inventario, la tabla muestra la columna **Disponible** de la sucursal y al seleccionar una variante detalla su disponibilidad por ubicación.
 
 Para un modelo nuevo pulsa Nuevo modelo y completa referencia, nombre y metadatos.
 Las referencias y SKU usan letras ASCII, números, punto, guion y guion bajo, se

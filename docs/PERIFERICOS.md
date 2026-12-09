@@ -22,13 +22,19 @@ Para habilitar un perfil real, ejecutar un ticket de prueba con acentos, importe
 
 Si TCP no llega a conectarse, se informa `printer_connect` y no se inicia envío. Si falla durante el envío, puede existir salida parcial o completa. RAW conserva el identificador de trabajo cuando el resultado queda incierto. El tiempo de espera del perfil limita TCP; las API síncronas de la cola Windows dependen del controlador y no ofrecen aquí un plazo cancelable. Deben ejecutarse fuera del hilo visual.
 
-PosService.PrintTicket persiste cada intento y resultado, imprime desde las líneas históricas y conserva la venta ante fallos. Un resultado incierto no se repite con el mismo ID. Solicitar otra salida requiere copia, usuario y motivo. El adaptador no confirma ventas ni modifica inventario, pagos o caja.
+PosService.PrintTicket persiste cada intento y resultado, imprime desde las líneas históricas y conserva la venta ante fallos. Repetir el mismo ID y contenido devuelve el estado vigente de un envío ya iniciado, sin enviar de nuevo. Esto permite recuperar una respuesta HTTP perdida. Solicitar otra salida tras un resultado incierto requiere copia, usuario y motivo; un fallo conocido anterior al envío admite reintento del mismo trabajo. El adaptador no confirma ventas ni modifica inventario, pagos o caja.
+
+El documento de venta congela nombre del comercio, sucursal, caja, cajero y zona horaria cuando se confirma, dentro de la misma transacción de pagos y stock. El primer envío guarda además su cuerpo histórico en `ticket-representation`; originales y copias utilizan esa representación. Renombrar el comercio o la caja antes de la primera impresión no cambia la identidad de la venta. La fecha de venta se muestra en UTC y en la zona histórica de la tienda; el código Code128 conserva el número original. Los importes respetan los decimales de la moneda de esa venta y distinguen aplicado, recibido y cambio.
+
+La copia lleva `COPIA`, motivo, identificador del intento, fecha de impresión y usuario que imprime, separados del cajero y la fecha originales de venta. Los documentos anteriores que no guardaron los nuevos nombres no pueden reconstruirlos con certeza: muestran `DOCUMENTO LEGADO`, la ausencia de nombre histórico y los IDs originales de sucursal, caja y cajero. No se sustituyen por los nombres actuales. Su representación queda conservada desde el primer envío después de actualizar; las operaciones y valores históricos existentes no se modifican.
+
+Los intentos nuevos de ticket y cierre conservan también `RequestReason`, el motivo exacto de la petición, separado del texto normalizado que se muestra. Al reintentar un fallo conocido antes del envío se reutiliza ese campo, el ID y los demás valores originales; así un original de cierre con motivo vacío o una petición de copia con espacios conserva su huella idempotente. Un intento legado sin el motivo exacto no autoriza a adivinarlo: revisar la solicitud original o emitir una copia explícita después de comprobar el equipo.
 
 ## Comprobante de cierre
 
 `PrintShiftClosure(operationId, shiftId, copy, reason)` imprime únicamente turnos cerrados de la sucursal activa. Requiere `caja.cerrar`; otro operador necesita además autorización de movimientos de caja. En **Herramientas avanzadas → Arqueo por denominaciones**, seleccionar el turno cerrado e imprimir su comprobante o una copia con motivo.
 
-La primera preparación guarda una representación histórica en `shift-closure`: fecha operativa, apertura y cierre UTC, operador, fondo, movimientos netos de efectivo, esperado, contado, diferencia, otros medios y arqueo. Cada intento `shift-print` conserva contenido, autor, UTC, motivo, estado e intentos. Las copias usan la representación guardada y llevan `COPIA DE CIERRE`, aunque después cambie la configuración del comercio.
+El cierre normal o supervisado guarda una representación histórica en `shift-closure` dentro de su propia transacción: cabecera, fecha operativa, apertura y cierre UTC, operador, fondo, movimientos netos de efectivo, esperado, contado, diferencia, otros medios y arqueo. Cuando hay autorización, incluye el supervisor, el conteo original y su motivo. Cambiar la configuración incluso antes de la primera impresión no modifica esos datos. Cada intento `shift-print` conserva contenido, autor de impresión, UTC, motivo, estado e intentos. Las copias usan la representación guardada y llevan `COPIA DE CIERRE`. Un cierre legado sin representación la genera al preparar su primera impresión, con aviso de cabecera disponible en ese momento.
 
 El intento se confirma antes de enviar bytes. Repetir la misma operación devuelve el resultado persistido sin repetir un envío iniciado o incierto. Un fallo conocido anterior al envío admite reintentar ese trabajo; después de un original enviado se exige una copia explícita. Imprimir cierres no vuelve a cerrar el turno, modificar sus importes, registrar pagos, mover stock ni abrir el cajón. La cola o simulación no sustituyen una comprobación física.
 
@@ -40,6 +46,16 @@ Imprimir o reimprimir no genera pulsos implícitos. La política opcional AutoOp
 
 El perfil se guarda por terminal desde Gestión operativa → Impresora. Hay prueba de acentos y código sin venta ni cajón. AutoPrintTickets es independiente de AutoOpenDrawerOnCash; ambos están desactivados inicialmente. El modo lector de Ventas protege importes mientras está activo, F2 enfoca el lector y Enter suma una unidad. Hay cotización y búsqueda manual. La prueba digital no certifica sufijo, velocidad, foco ni lectura física de un HID real.
 
+## Impresión y cajón desde local o servidor
+
+En **Operación de tienda → Impresión y cajón** están los perfiles y diagnósticos, tickets, cierres, apertura manual e historial. El usuario ve las acciones permitidas: configurar y probar exige `configuracion.administrar`; tickets requieren `ventas.cobrar`; cierres requieren `caja.cerrar`; abrir el cajón requiere `cajon.abrir`, sin depender del permiso de venta. Una apertura repetida con el mismo ID devuelve su estado persistido sin otro pulso.
+
+`GetPrinterWorkspace` muestra documentos de la sucursal, un máximo de 200 intentos recientes por historial y el perfil de la terminal. Los intentos ajenos solo son visibles con autorización de movimientos de caja. Diagnósticos y aperturas manuales se limitan además a la terminal exacta y al actor o supervisor autorizado. Los efectos automáticos se vinculan a la terminal y actor de su venta. No se enumeran costos mediante esta consulta.
+
+`PrintPrinterDiagnostic` guarda el intento antes de enviar y nunca abre el cajón. `PrintPrinterTest`, usado por la pantalla avanzada anterior, invoca el mismo caso de uso. Repetir el ID por cualquiera de las dos entradas conserva un único envío. Un resultado incierto queda por conciliar; revisar físicamente antes de iniciar otra prueba.
+
+En modo central, el adaptador usa `/api/printer`, `/api/printer/profile`, `/api/printer/test`, `/api/printer/ticket`, `/api/printer/closure` y `/api/printer/drawer`, con permisos comprobados de nuevo en el servicio. La cola RAW pertenece a Windows del **servidor** y TCP debe ser accesible desde ese proceso. Una impresora USB conectada únicamente al cliente no se convierte en cola del servidor: debe instalarse o compartirse y validarse bajo la cuenta que ejecuta el servidor, o utilizar el transporte TCP del equipo. La interfaz conserva el ID y contenido del intento incierto y permite consultar o repetir exactamente esa solicitud, sin cobrar de nuevo.
+
 ## Verificación reproducible
 
 Desde la raíz del repositorio:
@@ -50,10 +66,23 @@ dotnet test tests/PosRopa.Tests/PosRopa.Tests.csproj --configuration Release --f
 
 Las pruebas revisan estructura ESC/POS, ausencia de pulso al imprimir, rechazo de comandos inyectados, perfil inválido, fallo simulado y recepción por un servidor TCP local. Quedan pendientes las pruebas de cola real, falta de papel, atasco, corte, lectura de código impreso y pulso físico. El sufijo Enter y el foco de un lector HID pertenecen al flujo de la pantalla, no a este adaptador de salida.
 
+`ReceiptAuditTests` verifica nombres cambiados antes de la primera impresión, cajero original separado del responsable de la copia, zona y código históricos, conservación del cuerpo tras otros cambios de configuración, compatibilidad con JSON legado sin metadatos, motivo de copia, reconstrucción exacta de motivos al reintentar y escalas de moneda 0, 2 y 4. Para repetirla, usa el filtro `FullyQualifiedName~ReceiptAuditTests`. No realiza envíos a una impresora real.
+
+`PrinterWorkspaceTests` comprueba el diagnóstico idempotente y su alias, incertidumbre sin segundo envío, permisos de cajero, apertura con permiso independiente de venta, perfiles separados por terminal, protección de sucursal e historial ajeno, límite de 200 intentos y alcance de diagnósticos y aperturas por terminal y actor.
+
 Las pruebas de cierre verifican 50 + 100 − 20 − 30 = 100 esperado y 98 contado, tarjeta separada, snapshot y copia histórica, intento durable, respuesta incierta sin segundo envío, fallo anterior al envío, permisos y ausencia de cambios en caja/stock/cajón. El arnés `PosRopa.AdvancedUiSmoke` comprueba los botones de original y copia sin hardware.
 
-## Sufijo del lector HID
+## Sufijo, prefijo y diagnóstico del lector HID
 
-La pantalla operativa permite seleccionar **Enter** o **Tab** como sufijo del lector; Enter es el predeterminado. La preferencia se conserva por cuenta Windows en `%LOCALAPPDATA%/PosRopa/scanner-ui.json`, tanto en modo local como central. Tab con código agrega la prenda; Tab vacío conserva la navegación entre campos. El modo lector mantiene protegidos los campos de importes y cantidades. La validación física del lector y su configuración de sufijo sigue pendiente.
+En Cobro, la captura automática requiere un prefijo verificable que empiece por
+un carácter ajeno a un importe, por ejemplo `##` o `POS:`. `ScannerPrefixGuard`
+reconoce los caracteres del prefijo y consume la trama hasta Enter/Tab; no usa
+velocidad ni afirma distinguir un lector de un teclado. La escritura manual
+normal permanece disponible. Un prefijo vacío, numérico o que empiece por signo,
+separador monetario o espacio requiere foco explícito en Ventas mediante F2 y
+no ofrece esa protección automática en campos de pago. Enter nunca confirma
+un cobro. `ScannerPrefixGuardTests` y el diálogo WPF real ejercitan esta regla.
+
+La pantalla **Gestión operativa → Impresora y lector HID** permite configurar el sufijo (**Enter** o **Tab**, Enter predeterminado), un **prefijo opcional** de captura, el **nombre descriptivo del dispositivo** y una caja de diagnóstico para probar lecturas activas. La preferencia se conserva por cuenta Windows en `%LOCALAPPDATA%/PosRopa/scanner-ui.json`, tanto en modo local como central. Tab con código agrega la prenda en el buscador de **Ventas (POS)** (`F2`); si se configura un prefijo verificable como se describe arriba, el flujo protege los campos de importes durante esa trama. Sin ese prefijo, utiliza el foco explícito de Ventas y no escanees sobre campos de pago. La barra inferior de Ventas muestra únicamente el resumen de estado en solo lectura. La validación física del lector real sigue pendiente.
 
 Referencias primarias: [Microsoft WritePrinter](https://learn.microsoft.com/en-us/windows/win32/printdocs/writeprinter) y [Epson GS k / Code128](https://download4.epson.biz/sec_pubs/pos/reference_en/escpos/gs_lk.html).

@@ -28,9 +28,11 @@ public sealed partial class PosService
     }
     public CashCount SubmitDenominationCount(Guid operationId, IReadOnlyList<DenominationCount> denominations, string reason)
     {
-        if (denominations.Count is < 1 or > 50 || denominations.Any(item => item.ValueMinor <= 0 || item.Quantity is < 0 or > 1000000) || denominations.Select(item => item.ValueMinor).Distinct().Count() != denominations.Count)
+        if (denominations is null || denominations.Count is < 1 or > 50 || denominations.Any(item => item is null || item.ValueMinor <= 0 || item.Quantity is < 0 or > 1000000) || denominations.Select(item => item.ValueMinor).Distinct().Count() != denominations.Count)
             throw new PosException("denominations", "Registra hasta cincuenta denominaciones positivas distintas y cantidades enteras no negativas.");
-        var total = denominations.Sum(item => checked(item.ValueMinor * item.Quantity));
+        long total;
+        try { total = denominations.Sum(item => checked(item.ValueMinor * item.Quantity)); }
+        catch (OverflowException) { throw new PosException("amount_range", "El total de denominaciones supera el rango admitido. Revisa los valores y cantidades."); }
         return SubmitCashCount(operationId, total, System.Text.Json.JsonSerializer.Serialize(denominations), reason);
     }
     public SaleRecord ExchangeWithCredit(Guid operationId, Guid saleId, IReadOnlyList<ReturnInput> returned,

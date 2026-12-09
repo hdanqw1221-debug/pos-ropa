@@ -4,9 +4,11 @@
 
 ## Cobrar desde Ventas
 
-Abre el turno en **Caja** y vuelve a **Ventas**. Escanea el código y Enter o selecciona la variante y cantidad. Repetir un código aumenta la cantidad de esa variante; no crea líneas distintas para la misma variante. F2 lleva al lector y F8 solicita confirmar. Revisa ubicación, cantidades, descuento autorizado, cliente opcional y pagos antes de cobrar. El servicio recalcula precios e inventario al confirmar; una cotización anterior no garantiza precio ni reserva stock.
+Abre el turno en **Caja** y vuelve a **Ventas (POS)**. Escanea el código con `F2` (o elige modelo, talla y color en la cuadrícula visual). Repetir un código aumenta la cantidad de esa variante; no crea líneas distintas para la misma variante. `F8` o **Cobrar · F8** abre el diálogo de cobro (`PaymentDialog`) donde el operador elige medio, captura efectivo o comprobante y pulsa explícitamente **Confirmar cobro**. El servicio recalcula precios e inventario al confirmar; una cotización anterior no garantiza precio ni reserva stock.
 
-La pantalla admite efectivo, tarjeta manual, transferencia y códigos de regalo o saldo a favor. Tarjeta manual y transferencia registran un comprobante externo ya obtenido; no llaman a un banco. Conserva la referencia del comprobante. El ticket confirmado puede consultarse en la lista y reimprimirse desde **Operación**.
+La ubicación de salida de mercancía queda asignada por terminal (`GetTerminalDispatchLocation`) y solo roles autorizados pueden modificarla desde Ventas o mediante `/api/terminal/dispatch-location`. Para descuentos cuando el cajero no tiene permiso `ventas.descontar` o el descuento excede `CommercePolicy.MaximumDiscountBasisPoints`, `AuthorizeSupervisorDiscount` valida al supervisor por PBKDF2 en memoria sin guardar contraseñas y audita solicitante, aprobador y motivo junto al `SaleRecord`.
+
+La pantalla admite efectivo, tarjeta manual, transferencia, pago mixto multi-línea y códigos de regalo o saldo a favor. Tarjeta manual y transferencia registran un comprobante externo ya obtenido; no llaman a un banco. El ticket confirmado puede consultarse, reimprimirse, devolverse o cambiarse desde **Historial y cambios**.
 
 `CommercePolicy.AutoPrintTickets` puede preparar y enviar automáticamente el original después de confirmar; `AutoOpenDrawerOnCash` prepara un pulso independiente cuando la venta recibió efectivo. Ambos valores están desactivados inicialmente. `ProcessAutomaticSaleEffects` despacha esos efectos con intentos persistidos, separados de cobro e inventario. Un resultado incierto de impresora conserva la venta; repetir el cobro con su mismo ID no vuelve a imprimir ni a pulsar el cajón. Una copia explícita tampoco abre el cajón. El pulso automático se omite y queda para revisión si el turno ya cerró o pasaron más de dos minutos desde la venta. El perfil debe probarse con el equipo real antes de habilitar esos valores.
 
@@ -17,6 +19,8 @@ Las solicitudes comerciales expresan importes con enteros `long` en unidades mon
 Los precios vigentes de `PricePeriod` se seleccionan en el intervalo UTC `[FromUtc, ToUtc)`. No se permiten períodos superpuestos para la misma variante. Fuera de una vigencia se usa el precio del catálogo. Los apartados conservan su instantánea de precio, descuento e impuesto.
 
 `CartLine` admite descuento fijo o porcentaje en puntos básicos: 100 puntos básicos equivalen a 1 %. La solicitud admite también descuento global fijo o porcentual, usando una sola modalidad en cada nivel. El servicio comprueba `ventas.descontar` para descuentos manuales y el límite de `CommercePolicy.MaximumDiscountBasisPoints`, incluso cuando se combinan descuentos de línea y globales. El valor de demostración es 30 %. Un administrador puede editar la política; no existe una contraseña de supervisor incorporada ni una aprobación implícita por ocultar un botón.
+
+En **Ventas**, selecciona la línea del carrito, ingresa su descuento en importe o porcentaje y pulsa **Aplicar descuentos a línea seleccionada**. Deja la otra modalidad en cero. Los campos globales permiten elegir igualmente importe o porcentaje. La tabla muestra lo aplicado por línea; **Recalcular total con promociones e impuestos** obtiene el total autorizado antes del pago. Los porcentajes admiten dos decimales porcentuales; los importes usan la escala de la moneda. El modo lector protege también estos campos y el permiso de descuentos controla su disponibilidad. El mismo formulario funciona con los adaptadores local y central.
 
 Las promociones se activan por fecha UTC y permiten categoría con cantidad mínima o un combo explícito de variantes y cantidades. Se evalúan por prioridad descendente y, en empate, por ID estable. El combo solo aplica si están todas sus partes, y limita su repetición mediante `MaximumApplications`. La regla admite porcentaje o importe fijo y un tope `MaximumDiscountMinor`. Los importes se distribuyen de forma proporcional y con residuo determinista entre las líneas elegibles.
 
@@ -53,13 +57,22 @@ Entrada neta de efectivo:60,00
 
 ## Historia, concurrencia y respuesta perdida
 
+Al volver al carrito desde un cobro incierto, Ventas conserva la petición y el
+identificador de ese cobro y bloquea cambios hasta consultarlo o reintentarlo.
+Cerrar el diálogo durante un envío está bloqueado. La recuperación de un borrador
+conserva descuentos de línea/globales y exige su ubicación original. El perfil
+sin datáfono rechaza medios externos deshabilitados en nuevos cobros; consultar
+o recuperar un resultado ya confirmado conserva la venta histórica.
+
 La venta conserva número secuencial por sucursal, IDs de negocio, caja, terminal, turno y usuario; fecha UTC y fecha operativa del turno; SKU, descripción de variante, categoría, precio, cantidades, descuentos, impuesto y costo histórico. Cambiar el catálogo no reescribe un ticket confirmado. Las vistas de cajero ocultan el costo, incluidas cotización, apartados y consulta del resultado de una operación.
 
 El cliente genera un `OperationId` antes de confirmar y lo conserva si la respuesta se pierde. `Mutate` comprueba permisos actuales dentro de la transacción, busca un resultado confirmado y compara usuario, tipo y huella SHA256. Repetir la misma solicitud devuelve el mismo ticket. Reutilizar el ID con otra solicitud genera `operation_conflict`. `GetOperationStatus` devuelve exclusivamente resultados del usuario que los originó y redacta costos si perdió ese permiso. En red, ante resultado desconocido se consulta o repite el mismo ID; no se crea una operación distinta para intentar resolver la incertidumbre.
 
 SQLite obtiene la transacción de escritura antes de releer disponibilidad y saldos. Dos cajas registradas que compiten por la última unidad solo pueden confirmar una venta. Si falla una segunda línea, se revierten también la primera salida, los pagos, el consecutivo y el resultado de operación.
 
-En **Ventas**, **Suspender este carrito** conserva una propuesta del operador sin reservar inventario. **Recuperar seleccionado** utiliza `RecoverSuspendedCart`: comprueba operador, sucursal y cotización actual, devuelve el borrador y marca su recuperación en la base. El carrito deja de aparecer entre pendientes, sin borrar su historia. Un reintento con el mismo ID devuelve la recuperación original; una segunda recuperación con otra operación se rechaza con `cart_recovered`. Se vuelve a cotizar y confirmar al cobrar; el precio y disponibilidad pueden haber cambiado y la recuperación no crea una reserva.
+En **Ventas**, **Suspender este carrito** conserva una propuesta del operador sin reservar inventario, con sus descuentos fijos o porcentuales por línea y globales. **Recuperar seleccionado** utiliza `RecoverSuspendedCart`: comprueba operador, sucursal, permisos de descuento y cotización actual, devuelve el borrador completo y marca su recuperación en la base. El carrito deja de aparecer entre pendientes, sin borrar su historia. Un reintento con el mismo ID devuelve la recuperación original; una segunda recuperación con otra operación se rechaza con `cart_recovered`. Se vuelve a cotizar y confirmar al cobrar; el precio y disponibilidad pueden haber cambiado y la recuperación no crea una reserva. Una pérdida posterior del permiso o un cambio que supere los límites vigentes bloquea la recuperación hasta resolver la autorización o la propuesta.
+
+Los adaptadores conservan la solicitud completa de venta y sus pagos calculados mientras se reintenta el mismo identificador. Si el cobro quedó confirmado y falla únicamente la recarga de pantalla, el formulario informa la confirmación, limpia el carrito y pide actualizar los saldos; no presenta el mismo carrito como un cobro nuevo.
 
 ## Código y evidencia
 

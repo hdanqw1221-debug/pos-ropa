@@ -54,6 +54,12 @@ try {
         $serverDll = Join-Path $buildRoot 'bin/PosRopa.Server/release/PosRopa.Server.dll'
         $networkDll = Join-Path $buildRoot 'bin/PosRopa.NetworkSmoke/release/PosRopa.NetworkSmoke.dll'
         Invoke-Dotnet -Arguments @($networkDll, '--server-dll', $serverDll, '--output', $networkRun)
+        if ($IncludeUi) {
+            $remoteExecutable = Join-Path $buildRoot 'bin/PosRopa.AdvancedUiSmoke/release/PosRopa.AdvancedUiSmoke.exe'
+            $remoteEvidence = Join-Path $projectRoot 'artifacts/remote-workspace-final'
+            Invoke-Hidden -Executable $remoteExecutable -Arguments @('--remote', '--server-dll', ('"{0}"' -f $serverDll), ('"{0}"' -f $remoteEvidence), ('"{0}"' -f $projectRoot)) -TimeoutSeconds 240
+            Get-Content -LiteralPath (Join-Path $remoteEvidence 'resultado.json') -Encoding UTF8
+        }
     }
     if ($IncludePerformance) {
         $performanceDirectory = Join-Path $projectRoot 'artifacts/performance-final'

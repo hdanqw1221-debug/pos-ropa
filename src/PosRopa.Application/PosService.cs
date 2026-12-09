@@ -15,6 +15,8 @@ public sealed partial class PosService(IPosStore store, IPasswordHasher password
 {
     private readonly TimeProvider _clock = timeProvider ?? TimeProvider.System;
     private readonly object _gate = new();
+    private sealed record DiscountGrant(Guid ApproverUserId, Guid SecurityStamp, string ApproverName, string Reason, DateTimeOffset ExpiresUtc, Guid? ConsumedBySaleOperationId = null);
+    private readonly Dictionary<Guid, DiscountGrant> _discountAuthorizations = [];
     private SessionInfo? _session;
     private Guid _securityStamp;
     private long _lastActivity;
@@ -68,6 +70,7 @@ public sealed partial class PosService(IPosStore store, IPasswordHasher password
             var user = Authenticate(username, password);
             _securityStamp = user.SecurityStamp;
             _catalogPreviews.Clear();
+            _discountAuthorizations.Clear();
             _lastActivity = _clock.GetTimestamp();
             _inactivityMinutes = GetPublicProfile()!.InactivityMinutes;
             return _session = new(user.Id, user.Username, user.DisplayName, user.Role, false);
@@ -91,6 +94,7 @@ public sealed partial class PosService(IPosStore store, IPasswordHasher password
             if (_session is null || _session.IsLocked) return;
             _session = _session with { IsLocked = true };
             _catalogPreviews.Clear();
+            _discountAuthorizations.Clear();
             store.Write(data =>
             {
                 data.AddAudit(Event(_session.UserId, data.GetProfile(), "sesion.bloqueada", Required(reason, "motivo", 200), null));
@@ -119,6 +123,7 @@ public sealed partial class PosService(IPosStore store, IPasswordHasher password
             var previous = _session;
             _session = null;
             _catalogPreviews.Clear();
+            _discountAuthorizations.Clear();
             _securityStamp = Guid.Empty;
             if (previous is null) return;
             store.Write(data =>
@@ -330,6 +335,7 @@ public sealed partial class PosService(IPosStore store, IPasswordHasher password
         {
             _session = _session with { IsLocked = true };
             _catalogPreviews.Clear();
+            _discountAuthorizations.Clear();
             throw new PosException("session_expired", "La cuenta cambió o fue desactivada. Vuelve a autenticarte.");
         }
         if (permission is not null && !data.HasPermission(user.Role, permission))
@@ -346,6 +352,7 @@ public sealed partial class PosService(IPosStore store, IPasswordHasher password
         {
             _session = _session with { IsLocked = true };
             _catalogPreviews.Clear();
+            _discountAuthorizations.Clear();
         }
         return _session?.IsLocked == true;
     }

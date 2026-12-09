@@ -22,7 +22,7 @@
       <TextBlock Text="02   Crea accesos por persona" Foreground="#E2EDF5" Margin="0,0,0,16" />
       <TextBlock Text="03   Conserva tus datos localmente" Foreground="#E2EDF5" TextWrapping="Wrap" />
      </StackPanel>
-     <TextBlock Grid.Row="2" Text="Edición inicial · Acceso y configuración&#10;Windows · Base de datos local" Foreground="#91A8BE" FontSize="12" LineHeight="21" />
+     <TextBlock Grid.Row="2" Text="Operación comercial e inventario&#10;Windows · Base de datos local" Foreground="#91A8BE" FontSize="12" LineHeight="21" />
     </Grid>
    </Border>
    <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto" Padding="44,28">
@@ -31,6 +31,8 @@
       <TextBlock Text="PRIMERA CONFIGURACIÓN" Foreground="#087E86" FontWeight="Bold" FontSize="11" />
       <TextBlock Text="Dale un espacio a tu tienda" FontSize="28" FontWeight="SemiBold" Margin="0,7,0,6" />
       <TextBlock Text="Completa los datos y elige tu cuenta de administrador. Puedes editar la configuración después." Foreground="{StaticResource Muted}" TextWrapping="Wrap" />
+      <Button x:Name="SetupImportButton" Content="Importar base existente" Click="SetupImport_Click" Style="{StaticResource Secondary}" HorizontalAlignment="Left" Margin="0,12,0,3" />
+      <TextBlock Text="Si actualizaste el POS, tus datos se conservan automáticamente. Usa Importar solo para recuperar una copia o cambiar de equipo." Foreground="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" />
       <Grid Margin="0,9,0,0">
        <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="20" /><ColumnDefinition /></Grid.ColumnDefinitions>
        <StackPanel>
@@ -83,43 +85,50 @@
   </Grid>
   <Grid x:Name="ShellPanel" Visibility="Collapsed">
    <Grid.ColumnDefinitions><ColumnDefinition Width="232" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
-   <Border Background="#142C40" Padding="20,27,20,20">
+   <Border Background="#142C40" Padding="18,20,18,16">
     <DockPanel LastChildFill="True">
      <StackPanel DockPanel.Dock="Top">
-      <TextBlock Text="R / POS Ropa" Foreground="White" FontSize="23" FontWeight="Bold" Margin="4,0,0,7" />
-      <TextBlock x:Name="SidebarStore" Foreground="#A7BDD1" Margin="4,0,0,30" TextWrapping="Wrap" />
+      <TextBlock Text="R / POS Ropa" Foreground="White" FontSize="22" FontWeight="Bold" Margin="4,0,0,5" />
+      <TextBlock x:Name="SidebarStore" Foreground="#A7BDD1" Margin="4,0,0,16" TextWrapping="Wrap" />
      </StackPanel>
-     <StackPanel DockPanel.Dock="Bottom">
-      <TextBlock x:Name="SidebarUser" Foreground="White" FontWeight="SemiBold" Margin="4,0,0,4" TextWrapping="Wrap" />
-      <TextBlock x:Name="SidebarRole" Foreground="#96AEC4" FontSize="12" Margin="4,0,0,16" />
+     <StackPanel x:Name="SidebarFooter" DockPanel.Dock="Bottom" Margin="0,8,0,0">
+      <TextBlock x:Name="SidebarUser" Foreground="White" FontWeight="SemiBold" Margin="4,0,0,3" TextWrapping="Wrap" />
+      <TextBlock x:Name="SidebarRole" Foreground="#96AEC4" FontSize="12" Margin="4,0,0,8" />
       <Button Content="Bloquear   Ctrl+L" Style="{StaticResource Nav}" Click="Lock_Click" />
-      <Button Content="Cerrar sesión" Style="{StaticResource Nav}" Click="Logout_Click" />
+      <Button Content="Cerrar sesión" Style="{StaticResource Nav}" Click="Logout_Click" Margin="0" />
      </StackPanel>
-     <StackPanel>
-      <TextBlock Text="MI ESPACIO" Foreground="#7F9BB4" FontSize="10" FontWeight="Bold" Margin="8,0,0,12" />
-      <Button x:Name="HomeNav" Content="Inicio" Style="{StaticResource Nav}" Tag="home" Click="Navigate_Click" />
-      <Button x:Name="CatalogNav" Content="Catálogo" Style="{StaticResource Nav}" Tag="catalog" Click="Navigate_Click" />
-      <Button x:Name="OperationsNav" Content="Operación de tienda" Style="{StaticResource Nav}" Tag="operations" Click="Navigate_Click" />
-      <Button x:Name="AdvancedNav" Content="Gestión operativa" Style="{StaticResource Nav}" Tag="advanced" Click="Navigate_Click" />
-      <Button x:Name="UsersNav" Content="Usuarios" Style="{StaticResource Nav}" Tag="users" Click="Navigate_Click" />
-      <Button x:Name="SettingsNav" Content="Configuración" Style="{StaticResource Nav}" Tag="settings" Click="Navigate_Click" />
-      <Button x:Name="AuditNav" Content="Auditoría" Style="{StaticResource Nav}" Tag="audit" Click="Navigate_Click" />
-      <Button x:Name="PasswordNav" Content="Mi contraseña" Style="{StaticResource Nav}" Tag="password" Click="Navigate_Click" />
-      <Separator Background="#2D475C" Margin="6,19,6,18" />
-      <TextBlock Text="EN TU OPERACIÓN" Foreground="#7F9BB4" FontSize="10" FontWeight="Bold" Margin="8,0,0,12" />
-      <TextBlock Text="Inventario · compras&#10;Ventas · caja · apartados&#10;Devoluciones · reportes" Foreground="#8EA7BD" LineHeight="30" Margin="8,0,0,0" />
-     </StackPanel>
+     <ScrollViewer x:Name="SidebarScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+      <StackPanel>
+       <TextBlock Text="MI ESPACIO" Foreground="#7F9BB4" FontSize="10" FontWeight="Bold" Margin="8,0,0,6" />
+       <Button x:Name="HomeNav" Content="Inicio" Style="{StaticResource Nav}" Tag="home" Click="Navigate_Click" />
+       <Button x:Name="SalesNav" Content="Ventas (POS)" Style="{StaticResource Nav}" Tag="sales" Click="Navigate_Click" />
+       <Button x:Name="CashNav" Content="Caja" Style="{StaticResource Nav}" Tag="cash" Click="Navigate_Click" />
+       <Button x:Name="HistoryNav" Content="Historial y cambios" Style="{StaticResource Nav}" Tag="history" Click="Navigate_Click" />
+       <Button x:Name="CatalogNav" Content="Catálogo" Style="{StaticResource Nav}" Tag="catalog" Click="Navigate_Click" />
+       <Button x:Name="OperationsNav" Content="Operación de tienda" Style="{StaticResource Nav}" Tag="operations" Click="Navigate_Click" />
+       <Button x:Name="AdvancedNav" Content="Gestión operativa" Style="{StaticResource Nav}" Tag="advanced" Click="Navigate_Click" />
+       <Button x:Name="DatabaseImportNav" Content="Importar datos y respaldos" FontSize="11" Style="{StaticResource Nav}" Tag="database-import" Click="Navigate_Click" />
+       <Button x:Name="UsersNav" Content="Usuarios" Style="{StaticResource Nav}" Tag="users" Click="Navigate_Click" />
+       <Button x:Name="SettingsNav" Content="Configuración" Style="{StaticResource Nav}" Tag="settings" Click="Navigate_Click" />
+       <Button x:Name="AuditNav" Content="Auditoría" Style="{StaticResource Nav}" Tag="audit" Click="Navigate_Click" />
+       <Button x:Name="PasswordNav" Content="Mi contraseña" Style="{StaticResource Nav}" Tag="password" Click="Navigate_Click" />
+       <Separator Background="#2D475C" Margin="6,8,6,8" />
+       <TextBlock Text="EN TU OPERACIÓN" Foreground="#7F9BB4" FontSize="10" FontWeight="Bold" Margin="8,0,0,4" />
+       <TextBlock Text="Inventario · compras&#10;Ventas · caja · apartados&#10;Devoluciones · reportes" Foreground="#8EA7BD" FontSize="12" LineHeight="20" Margin="8,0,0,4" />
+      </StackPanel>
+     </ScrollViewer>
     </DockPanel>
    </Border>
-   <Grid Grid.Column="1" Margin="32,26,32,24">
+   <Grid Grid.Column="1" Margin="24,16,24,14">
     <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
-    <Grid Margin="0,0,0,25">
-     <StackPanel><TextBlock x:Name="PageEyebrow" Text="TU ESPACIO DE TRABAJO" FontSize="10" FontWeight="Bold" Foreground="#087E86" /><TextBlock x:Name="PageTitle" Text="Inicio" FontSize="28" FontWeight="SemiBold" Margin="0,5,0,0" /></StackPanel>
+    <Grid Margin="0,0,0,12">
+     <StackPanel><TextBlock x:Name="PageEyebrow" Text="TU ESPACIO DE TRABAJO" FontSize="10" FontWeight="Bold" Foreground="#087E86" /><TextBlock x:Name="PageTitle" Text="Inicio" FontSize="25" FontWeight="SemiBold" Margin="0,3,0,0" /></StackPanel>
      <Border HorizontalAlignment="Right" VerticalAlignment="Center" Background="#DFF2EE" Padding="12,7" CornerRadius="15"><TextBlock x:Name="ModeBadge" Text="DEMO · LOCAL" Foreground="#126F67" FontSize="10" FontWeight="Bold" /></Border>
     </Grid>
-    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-     <Grid>
-      <StackPanel x:Name="HomePage">
+    <Grid Grid.Row="1">
+     <ScrollViewer x:Name="MainScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+      <Grid>
+       <StackPanel x:Name="HomePage">
        <Border Background="#E6F2F2" CornerRadius="10" Padding="28" Margin="0,0,0,20">
         <StackPanel><TextBlock Text="La base de tu tienda está lista" FontSize="23" FontWeight="SemiBold" /><TextBlock Text="Tu configuración y tus accesos se conservan en este equipo." Foreground="#457478" Margin="0,9,0,0" TextWrapping="Wrap" /></StackPanel>
        </Border>
@@ -131,7 +140,7 @@
        <Border Style="{StaticResource Card}"><StackPanel>
         <TextBlock Text="Prepara tu operación" FontSize="19" FontWeight="SemiBold" />
         <TextBlock Text="Organiza tus prendas en el catálogo y entra a Operación de tienda para recibir compras, vender, gestionar apartados y cerrar caja." Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,12,0,20" LineHeight="22" />
-        <WrapPanel><Button x:Name="HomeCatalogButton" Content="Abrir catálogo" Tag="catalog" Click="Navigate_Click" Margin="0,0,12,8" /><Button x:Name="HomeUsersButton" Content="Usuarios" Tag="users" Click="Navigate_Click" Style="{StaticResource Secondary}" Margin="0,0,12,8" /><Button x:Name="HomeSettingsButton" Content="Configuración" Tag="settings" Click="Navigate_Click" Style="{StaticResource Secondary}" Margin="0,0,0,8" /></WrapPanel>
+        <WrapPanel><Button x:Name="HomeSalesButton" Content="Abrir Ventas (POS)" Tag="sales" Click="Navigate_Click" Margin="0,0,12,8" /><Button x:Name="HomeCashButton" Content="Abrir Caja" Tag="cash" Click="Navigate_Click" Style="{StaticResource Secondary}" Margin="0,0,12,8" /><Button x:Name="HomeHistoryButton" Content="Historial y cambios" Tag="history" Click="Navigate_Click" Style="{StaticResource Secondary}" Margin="0,0,12,8" /><Button x:Name="HomeOperationsButton" Content="Operación de tienda" Tag="operations" Click="Navigate_Click" Style="{StaticResource Secondary}" Margin="0,0,12,8" /><Button x:Name="HomeCatalogButton" Content="Abrir catálogo" Tag="catalog" Click="Navigate_Click" Style="{StaticResource Secondary}" Margin="0,0,12,8" /><Button x:Name="HomeAdvancedButton" Content="Gestión operativa" Tag="advanced" Click="Navigate_Click" Style="{StaticResource Secondary}" Margin="0,0,12,8" /><Button x:Name="HomeDatabaseImportButton" Content="Importar datos y respaldos" Tag="database-import" Click="Navigate_Click" Style="{StaticResource Secondary}" Margin="0,0,12,8" /><Button x:Name="HomeUsersButton" Content="Usuarios" Tag="users" Click="Navigate_Click" Style="{StaticResource Secondary}" Margin="0,0,12,8" /><Button x:Name="HomeSettingsButton" Content="Configuración" Tag="settings" Click="Navigate_Click" Style="{StaticResource Secondary}" Margin="0,0,0,8" /></WrapPanel>
        </StackPanel></Border>
        <Border Style="{StaticResource Card}" Margin="0,20,0,0"><StackPanel><TextBlock Text="Zona horaria de la tienda" FontWeight="SemiBold" /><TextBlock x:Name="HomeZone" Foreground="{StaticResource Muted}" Margin="0,8,0,0" /><TextBlock Text="Este inicio todavía no registra cobros ni movimientos de existencias." Foreground="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,16,0,0" /></StackPanel></Border>
       </StackPanel>
@@ -172,11 +181,16 @@
        <StackPanel MinWidth="340"><TextBlock Text="Actualiza tu contraseña" FontSize="21" FontWeight="SemiBold" /><TextBlock Text="Usa entre 12 y 128 caracteres. No compartas tu contraseña." TextWrapping="Wrap" Foreground="{StaticResource Muted}" Margin="0,9,0,10" /><TextBlock Text="Contraseña actual" Style="{StaticResource Label}" /><PasswordBox x:Name="CurrentPassword" /><TextBlock Text="Nueva contraseña" Style="{StaticResource Label}" /><PasswordBox x:Name="ChangedPassword" /><TextBlock Text="Repetir nueva contraseña" Style="{StaticResource Label}" /><PasswordBox x:Name="ChangedConfirm" /><Button Content="Cambiar mi contraseña" Click="ChangePassword_Click" HorizontalAlignment="Left" Margin="0,23,0,0" /></StackPanel>
       </Border>
       <ContentControl x:Name="CatalogHost" Visibility="Collapsed" />
-      <ContentControl x:Name="OperationsHost" Visibility="Collapsed" />
-      <ContentControl x:Name="AdvancedHost" Visibility="Collapsed" />
      </Grid>
     </ScrollViewer>
-    <TextBlock x:Name="FooterText" Grid.Row="2" Text="POS Ropa · Edición inicial 0.1.0" Foreground="#8392A5" FontSize="11" Margin="0,20,0,0" />
+    <ContentControl x:Name="SalesPosHost" Visibility="Collapsed" />
+    <ContentControl x:Name="CashRegisterHost" Visibility="Collapsed" />
+    <ContentControl x:Name="SalesHistoryHost" Visibility="Collapsed" />
+    <ContentControl x:Name="OperationsHost" Visibility="Collapsed" />
+    <ContentControl x:Name="AdvancedHost" Visibility="Collapsed" />
+    <ContentControl x:Name="DatabaseImportHost" Visibility="Collapsed" />
+   </Grid>
+   <TextBlock x:Name="FooterText" Grid.Row="2" Text="POS Ropa · 0.4.0" Foreground="#8392A5" FontSize="11" Margin="0,14,0,0" />
    </Grid>
   </Grid>
   <Border x:Name="MessageBanner" Grid.Row="1" Background="#EDF2F7" Padding="20,11" MinHeight="40">

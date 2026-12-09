@@ -12,13 +12,29 @@ public sealed partial class SqlitePosStore : IPosStore
 {
     private static readonly string[] MigrationNames = ["001_Initial.sql", "002_AuditIndexes.sql", "003_Catalog.sql", "004_Inventory.sql", "005_Commerce.sql", "006_CommercePermissions.sql", "007_TerminalAccess.sql", "008_ImmutableDocuments.sql"];
     private readonly Guid? _terminalId;
+    private readonly bool _pooling;
     public string DatabasePath { get; }
 
-    public SqlitePosStore(string databasePath, Guid? terminalId = null)
+    public SqlitePosStore(string databasePath, Guid? terminalId = null, bool pooling = true)
     {
-        DatabasePath = Path.GetFullPath(databasePath);
+        DatabasePath = ValidateLocalDatabasePath(databasePath);
         _terminalId = terminalId;
+        _pooling = pooling;
         Directory.CreateDirectory(Path.GetDirectoryName(DatabasePath)!);
+    }
+
+    /// <summary>Exige disco local antes de crear directorios o abrir SQLite; los respaldos pueden usar otro destino.</summary>
+    public static string ValidateLocalDatabasePath(string databasePath)
+    {
+        if (databasePath.StartsWith(@"\\?\UNC\", StringComparison.OrdinalIgnoreCase) ||
+            databasePath.StartsWith(@"\\", StringComparison.Ordinal) && !databasePath.StartsWith(@"\\?\", StringComparison.Ordinal) ||
+            databasePath.StartsWith("//", StringComparison.Ordinal))
+            throw new PosException("database_network", "La base debe estar en disco local. Para varias cajas usa el servidor; no abras SQLite en una carpeta compartida.");
+        var full = Path.GetFullPath(databasePath);
+        var drivePath = full.StartsWith(@"\\?\", StringComparison.Ordinal) ? full[4..] : full;
+        if (new DriveInfo(Path.GetPathRoot(drivePath)!).DriveType == DriveType.Network)
+            throw new PosException("database_network", "La base debe estar en disco local. Para varias cajas usa el servidor; no abras SQLite en una unidad de red.");
+        return full;
     }
 
     public void Migrate() => ApplyMigrations();
@@ -112,7 +128,7 @@ public sealed partial class SqlitePosStore : IPosStore
         var connection = new SqliteConnection(new SqliteConnectionStringBuilder
         {
             DataSource = DatabasePath, Mode = SqliteOpenMode.ReadWriteCreate,
-            ForeignKeys = true, DefaultTimeout = 5, Pooling = true
+            ForeignKeys = true, DefaultTimeout = 5, Pooling = _pooling
         }.ToString());
         connection.Open();
         Execute(connection, null, "PRAGMA busy_timeout=5000;");

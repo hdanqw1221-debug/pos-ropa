@@ -3,8 +3,9 @@
 ## Punto de partida y entregas
 
 El 2026-12-07 el directorio contenía exclusivamente el prompt maestro. Se conserva
-sin cambios. La entrega 0.3.0 incorpora las fases 00–13; el estado de cada módulo,
-sus pruebas y las validaciones físicas pendientes están en ESTADO.md y la matriz.
+sin cambios. La entrega 0.4.0 consolida y audita las fases 00–13 completas; el
+estado de cada módulo, sus pruebas y las validaciones físicas pendientes están en
+ESTADO.md, AUDITORIA.md y la matriz.
 
 El producto objetivo es una aplicación Windows, C# y WPF sobre .NET 10 LTS con
 SQLite local. La operación de varias cajas requiere el servicio central de fase 11;

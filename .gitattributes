@@ -6,3 +6,4 @@
 *.md text eol=lf
 *.cmd text eol=crlf
 Prompt_POS_ropa_por_fases.md -text
+Prompt_mejora_POS_ventas_y_caja.md -text

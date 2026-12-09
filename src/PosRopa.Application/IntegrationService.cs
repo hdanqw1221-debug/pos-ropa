@@ -14,19 +14,22 @@ public sealed partial class PosService
     /// <remarks>Un resultado Reconcile exige consulta. La aprobación aún no mueve stock ni registra una venta.</remarks>
     public IntegratedPaymentRecord InitiateIntegratedSale(Guid paymentOperationId, SaleRequest request)
     {
+        if (request is null || request.Lines is null || request.Payments is null || request.Lines.Any(line => line is null) || request.Payments.Any(payment => payment is null))
+            throw new PosException("cart", "Faltan las líneas o los pagos del carrito.");
         var provider = IntegratedProvider();
         if (request.OperationId == Guid.Empty || request.OperationId == paymentOperationId)
             throw new PosException("payment_operation", "La venta y el pago necesitan identificadores distintos y estables.");
         var integrated = request.Payments.Where(payment => payment.Kind == TenderKind.IntegratedCard).ToArray();
         if (integrated.Length != 1 || integrated[0].AppliedMinor <= 0 || integrated[0].BalanceId is not null ||
-            integrated[0].Reference.Length != 0 || integrated[0].ReceivedMinor != 0 && integrated[0].ReceivedMinor != integrated[0].AppliedMinor)
+            !string.IsNullOrEmpty(integrated[0].Reference) || integrated[0].ReceivedMinor != 0 && integrated[0].ReceivedMinor != integrated[0].AppliedMinor)
             throw new PosException("integrated_payment", "Agrega un único pago integrado positivo, sin referencia manual ni datos de tarjeta.");
         request = request with { Lines = request.Lines.ToArray(), Payments = request.Payments.Select(payment => payment.Kind == TenderKind.IntegratedCard ? payment with { ReceivedMinor = 0 } : payment).ToArray() };
         var intent = Mutate(Permissions.Sell, "pago.integrado.iniciado", paymentOperationId, request, (data, actor) =>
         {
+            EnsureTenderKindsEnabled(data, request.Payments.Select(payment => payment.Kind));
             CheckProvider(data, provider.Name, provider.IsSimulation);
             PreflightIntegrated(data, actor, request);
-            if (data.GetOperation(request.OperationId) is not null || data.ListState<IntegratedPaymentRecord>("integrated-payment").Any(payment => payment.SaleOperationId == request.OperationId))
+            if (data.GetOperation(request.OperationId) is not null || data.GetInventoryOperation(request.OperationId) is not null || data.ListState<IntegratedPaymentRecord>("integrated-payment").Any(payment => payment.SaleOperationId == request.OperationId))
                 throw new PosException("payment_sale_conflict", "La venta ya tiene una operación o intención de pago. Recupera su resultado original.");
             var profile = data.GetProfile()!; var now = _clock.GetUtcNow();
             var value = new IntegratedPaymentRecord(paymentOperationId, request.OperationId, actor.Id, profile.BranchId,
@@ -319,7 +322,9 @@ public sealed partial class PosService
         }
         foreach (var payment in request.Payments)
         {
-            _ = CatalogRules.Text(payment.Reference, "referencia del pago", 120, false);
+            _ = PaymentReference(payment.Reference, payment.Kind);
+            if (payment.AppliedMinor == 0 && payment.ReceivedMinor > 0)
+                throw new PosException("payment", "No registres dinero recibido en un medio sin importe aplicado.");
             if (payment.Kind == TenderKind.Cash && payment.ReceivedMinor < payment.AppliedMinor ||
                 payment.Kind != TenderKind.Cash && payment.ReceivedMinor != 0 && payment.ReceivedMinor != payment.AppliedMinor)
                 throw new PosException("payment", "Revisa los importes recibidos antes de autorizar.");
@@ -329,6 +334,8 @@ public sealed partial class PosService
             {
                 var balance = payment.BalanceId is Guid balanceId ? Find<BalanceRecord>(data, "balance", balanceId) : throw new PosException("balance", "Selecciona el saldo utilizado.");
                 if (!balance.Active || balance.Kind != payment.Kind || balance.BalanceMinor < payment.AppliedMinor) throw new PosException("balance", "El saldo no está disponible.");
+                if (balance.Kind == TenderKind.StoreCredit && balance.CustomerId is Guid owner && request.CustomerId != owner)
+                    throw new PosException("balance_customer", "El crédito pertenece a otro cliente. Selecciona al titular antes de autorizar el pago.");
             }
         }
         foreach (var group in request.Payments.Where(payment => payment.Kind is TenderKind.GiftCard or TenderKind.StoreCredit).GroupBy(payment => payment.BalanceId))

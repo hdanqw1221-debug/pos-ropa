@@ -1,11 +1,11 @@
 #ifndef AppVersion
-  #define AppVersion "0.3.0"
+  #define AppVersion "0.5.0"
 #endif
 #ifndef AppId
   #define AppId "PosRopa.Desktop"
 #endif
 #ifndef AppSource
-  #define AppSource "..\artifacts\release\app"
+  #define AppSource "..\artifacts\release\app-" + AppVersion
 #endif
 #ifndef OutputRoot
   #define OutputRoot "..\artifacts\release"

@@ -1,4 +1,4 @@
-# Seguridad — 0.3.0
+# Seguridad — 0.5.0
 
 ## Acceso y contraseñas
 
@@ -59,8 +59,9 @@ a configurar las integraciones al migrar una instalación.
 La base SQLite no está cifrada. La instalación se sitúa bajo el perfil local de
 Windows y requiere una cuenta del sistema apropiada. Quien pueda editar la base
 o ejecutar código con acceso a ella puede modificar roles y hashes; los permisos
-de aplicación no sustituyen el control de archivos de Windows. No se contempla
-abrir la misma base mediante una carpeta de red.
+de aplicación no sustituyen el control de archivos de Windows. `SqlitePosStore`
+rechaza rutas UNC y unidades de red antes de crear o abrir la base operativa;
+los destinos de respaldo permanecen independientes.
 
 Alta, cambios de estado, configuración, contraseña, accesos y bloqueos manuales/
 Windows registran actor, UTC, sucursal, caja, operación y referencia. El bloqueo
@@ -115,10 +116,15 @@ borra la base: conserva archivos y respaldos para recuperación supervisada.
 ## Operación comercial y modo central
 
 Los permisos se vuelven a consultar dentro de la transacción. Venta, pagos,
-inventario, caja, saldos y resultado idempotente se confirman juntos. Los costos
-se ocultan en catálogo, cotizaciones, tickets de aplicación, apartados, reportes
-y resultados recuperados. Una clave de operación ajena o de otra sucursal se
-rechaza aunque el mismo administrador tenga acceso a ambas terminales.
+inventario, caja, saldos y resultado idempotente se confirman juntos. Los costos se ocultan en catálogo, cotizaciones, tickets de aplicación, apartados,
+reportes, detalles de documento y resultados recuperados; la exportación de
+informes con costos revalida el permiso en el servicio y en el servidor antes
+de generar el archivo. La aprobación de cierres (`ApproveAndCloseShift`) exige
+`caja.mover` y `caja.cerrar`, valida caja/sucursal y que el conteo pertenezca
+al cajero dueño del turno y conserve la revisión actual del libro de caja. Una
+clave de operación ajena o de otra sucursal se rechaza aunque el mismo
+administrador tenga acceso a ambas terminales; además, las reservas de `OperationId`
+entre inventario, ventas y pagos integrados son mutuamente excluyentes.
 
 Las terminales adicionales requieren asignación de usuario; el administrador
 puede prepararlas. El servidor expone casos de uso finitos y exige HTTPS. Los
@@ -141,6 +147,19 @@ Su destino necesita permisos adecuados del sistema. Se verifican estructura,
 hashes, integridad y claves foráneas; una restauración nunca sustituye una base
 abierta. Los planes automáticos solo se ejecutan mientras su autorizador siga
 activo y conserve permisos de respaldo y configuración.
+
+La importación 0.5.0 comprueba la cuenta administradora de la base de origen
+sobre una copia privada. En una tienda ya configurada exige además un
+administrador actual con permisos de respaldo y restauración, revalidados al
+actuar. No modifica usuarios ni contraseñas del origen; publica únicamente en una
+carpeta nueva o vacía. La huella de la vista previa impide confirmar un archivo
+que haya cambiado después de inspeccionarlo. No mezcla tiendas ni admite SQL de
+otro programa. Las credenciales introducidas no se incluyen en logs o preferencias.
+
+`startup.json` solo contiene la carpeta local elegida explícitamente; no contiene
+contraseñas ni tokens. Una ubicación ausente o inválida detiene el inicio normal
+sin sustituirla por una base vacía. El perfil sin datáfono se revalida en el caso
+de uso de cada nuevo cobro y no elimina el historial de medios anteriores.
 
 Ventas, devoluciones, caja, conteos e historiales monetarios tienen protección
 de inmutabilidad mediante triggers. Esto protege errores de aplicación, sin

@@ -23,8 +23,13 @@ public partial class MainWindow : Window
     private readonly DispatcherTimer _timer;
     private readonly bool _autoInitialize;
     private readonly CatalogControl _catalog;
+    private readonly PosOperationsUiAdapter _uiAdapter;
+    private readonly SalesPosControl _salesPos;
+    private readonly CashRegisterControl _cashRegister;
+    private readonly SalesHistoryControl _salesHistory;
     private readonly OperationsControl _operations;
     private readonly AdvancedOperationsControl _advanced;
+    private readonly DatabaseImportControl _databaseImport;
     private bool _busy;
     private string _page = "home";
 
@@ -34,12 +39,22 @@ public partial class MainWindow : Window
         _service = service;
         _log = log;
         _autoInitialize = autoInitialize;
-        _catalog = new CatalogControl(service, imageStore ?? new CatalogImageStore(Path.Combine(Path.GetDirectoryName(service.DatabasePath)!, "..", "images")), RunAsync);
+        var imgStore = imageStore ?? new CatalogImageStore(Path.Combine(Path.GetDirectoryName(service.DatabasePath)!, "..", "images"));
+        _catalog = new CatalogControl(service, imgStore, RunAsync);
         CatalogHost.Content = _catalog;
-        _operations = new OperationsControl(new PosOperationsUiAdapter(service), RunAsync);
+        _uiAdapter = new PosOperationsUiAdapter(service, imgStore);
+        _salesPos = new SalesPosControl(_uiAdapter, RunAsync, p => Navigate(p));
+        SalesPosHost.Content = _salesPos;
+        _cashRegister = new CashRegisterControl(_uiAdapter, RunAsync, p => Navigate(p));
+        CashRegisterHost.Content = _cashRegister;
+        _salesHistory = new SalesHistoryControl(_uiAdapter, RunAsync, p => Navigate(p));
+        SalesHistoryHost.Content = _salesHistory;
+        _operations = new OperationsControl(_uiAdapter, RunAsync);
         OperationsHost.Content = _operations;
         _advanced = new AdvancedOperationsControl(service, RunAsync);
         AdvancedHost.Content = _advanced;
+        _databaseImport = new DatabaseImportControl(service, RunAsync, () => { Navigate("advanced"); _advanced.SelectPage("backup"); });
+        DatabaseImportHost.Content = _databaseImport;
         NewRole.ItemsSource = Enum.GetValues<UserRole>().Select(role => new RoleOption(role, Permissions.RoleLabel(role))).ToList();
         NewRole.SelectedValue = UserRole.Cashier;
         _timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
@@ -80,6 +95,7 @@ public partial class MainWindow : Window
         Closed += (_, _) =>
         {
             _timer.Stop();
+            _databaseImport.Dispose();
             if (_autoInitialize)
             {
                 SystemEvents.SessionSwitch -= OnWindowsSessionSwitch;
@@ -128,6 +144,8 @@ public partial class MainWindow : Window
         {
             await Task.Run(operation);
             success?.Invoke();
+            if (_page == "advanced" && _service.GetPublicProfile() is { } profile)
+                ModeBadge.Text = profile.IsDemo ? "DEMO · LOCAL" : "LOCAL";
             Message(successMessage ?? "Operación completada.");
             return true;
         }
@@ -201,16 +219,28 @@ public partial class MainWindow : Window
         UsersNav.Visibility = HomeUsersButton.Visibility = Visible(_service.HasPermission(Permissions.UsersManage));
         SettingsNav.Visibility = HomeSettingsButton.Visibility = Visible(_service.HasPermission(Permissions.SettingsManage));
         AuditNav.Visibility = Visible(_service.HasPermission(Permissions.AuditRead));
-        AdvancedNav.Visibility = Visible(_service.HasPermission(Permissions.SettingsManage) || _service.HasPermission(Permissions.InventoryAdjust) || _service.HasPermission(Permissions.Discount) || _service.HasPermission(Permissions.CashClose));
-        CatalogNav.Visibility = HomeCatalogButton.Visibility = Visible(_service.HasPermission(Permissions.CatalogManage) || _service.HasPermission(Permissions.Sell));
+        DatabaseImportNav.Visibility = HomeDatabaseImportButton.Visibility = Visible(CanImportDatabase());
+        var canSell = _service.HasPermission(Permissions.Sell);
+        var canCash = canSell || _service.HasPermission(Permissions.CashClose) || _service.HasPermission(Permissions.CashMove);
+        var canAdvanced = _service.HasPermission(Permissions.SettingsManage) || _service.HasPermission(Permissions.InventoryAdjust) || _service.HasPermission(Permissions.Discount) || _service.HasPermission(Permissions.CashClose) || _service.HasPermission(Permissions.Backup) || _service.HasPermission(Permissions.IntegrationsManage) || _service.HasPermission(Permissions.Returns);
+        var canOperations = canCash || _service.HasPermission(Permissions.InventoryAdjust) || _service.HasPermission(Permissions.Returns) || _service.HasPermission(Permissions.CustomersManage) || _service.HasPermission(Permissions.ReportsRead) || _service.HasPermission(Permissions.Backup) || _service.HasPermission(Permissions.DrawerOpen) || _service.HasPermission(Permissions.SettingsManage);
+        SalesNav.Visibility = HomeSalesButton.Visibility = Visible(canSell);
+        HistoryNav.Visibility = HomeHistoryButton.Visibility = Visible(canSell);
+        CashNav.Visibility = HomeCashButton.Visibility = Visible(canCash);
+        OperationsNav.Visibility = HomeOperationsButton.Visibility = Visible(canOperations);
+        AdvancedNav.Visibility = HomeAdvancedButton.Visibility = Visible(canAdvanced);
+        CatalogNav.Visibility = HomeCatalogButton.Visibility = Visible(_service.HasPermission(Permissions.CatalogManage) || canSell);
         Navigate(_page);
     }
 
     private void Navigate(string page)
     {
+        if (page == "database-import" && !CanImportDatabase()) page = "home";
         if (page == "users" && !_service.HasPermission(Permissions.UsersManage) ||
             page == "settings" && !_service.HasPermission(Permissions.SettingsManage) ||
-            page == "audit" && !_service.HasPermission(Permissions.AuditRead)) page = "home";
+            page == "audit" && !_service.HasPermission(Permissions.AuditRead) ||
+            page is "sales" or "history" && !_service.HasPermission(Permissions.Sell) ||
+            page == "cash" && !(_service.HasPermission(Permissions.Sell) || _service.HasPermission(Permissions.CashClose) || _service.HasPermission(Permissions.CashMove))) page = "home";
         _page = page;
         HomePage.Visibility = Visible(page == "home");
         UsersPage.Visibility = Visible(page == "users");
@@ -218,16 +248,25 @@ public partial class MainWindow : Window
         AuditPage.Visibility = Visible(page == "audit");
         PasswordPage.Visibility = Visible(page == "password");
         CatalogHost.Visibility = Visible(page == "catalog");
+        MainScroll.Visibility = Visible(page is not ("operations" or "sales" or "cash" or "history" or "advanced" or "database-import"));
+        SalesPosHost.Visibility = Visible(page == "sales");
+        CashRegisterHost.Visibility = Visible(page == "cash");
+        SalesHistoryHost.Visibility = Visible(page == "history");
         OperationsHost.Visibility = Visible(page == "operations");
         AdvancedHost.Visibility = Visible(page == "advanced");
-        foreach (var button in new[] { HomeNav, CatalogNav, OperationsNav, AdvancedNav, UsersNav, SettingsNav, AuditNav, PasswordNav })
+        DatabaseImportHost.Visibility = Visible(page == "database-import");
+        foreach (var button in new[] { HomeNav, SalesNav, CashNav, HistoryNav, CatalogNav, OperationsNav, AdvancedNav, DatabaseImportNav, UsersNav, SettingsNav, AuditNav, PasswordNav })
             button.Background = new SolidColorBrush((string)button.Tag == page ? Color.FromRgb(8, 126, 134) : Color.FromRgb(33, 57, 78));
         var profile = _service.GetPublicProfile()!;
         switch (page)
         {
             case "catalog": PageTitle.Text = "Prendas, tallas y colores"; _catalog.Refresh(); break;
+            case "sales": PageTitle.Text = "Ventas (POS)"; _salesPos.Refresh(); _salesPos.FocusSearchInput(); break;
+            case "cash": PageTitle.Text = "Caja y arqueo"; _cashRegister.Refresh(); break;
+            case "history": PageTitle.Text = "Historial de ventas y cambios"; _salesHistory.Refresh(); break;
             case "operations": PageTitle.Text = "Operación de tienda"; _operations.Refresh(); break;
             case "advanced": PageTitle.Text = "Gestión operativa"; _advanced.Refresh(); break;
+            case "database-import": PageTitle.Text = "Importar datos y respaldos"; _databaseImport.Refresh(); break;
             case "users": PageTitle.Text = "Personas y accesos"; UsersGrid.ItemsSource = _service.ListUsers(); break;
             case "settings": PageTitle.Text = "Configuración de tienda"; FillSettings(profile); break;
             case "audit":
@@ -253,7 +292,8 @@ public partial class MainWindow : Window
                 HomeZone.Text = profile.TimeZoneId;
                 break;
         }
-        FooterText.Text = $"POS Ropa · 0.3.0   /   {profile.TerminalName}   /   Bloqueo tras {profile.InactivityMinutes} min";
+        var version = typeof(MainWindow).Assembly.GetName().Version?.ToString(3) ?? "0.4.0";
+        FooterText.Text = $"POS Ropa · {version}   /   {profile.TerminalName}   /   Bloqueo tras {profile.InactivityMinutes} min";
     }
 
     private void FillSettings(StoreProfile profile)
@@ -272,9 +312,23 @@ public partial class MainWindow : Window
     }
 
     private static Visibility Visible(bool condition) => condition ? Visibility.Visible : Visibility.Collapsed;
+    private bool CanImportDatabase() => _service.GetSession() is { IsLocked: false, Role: UserRole.Administrator } &&
+        _service.HasPermission(Permissions.Backup) && _service.HasPermission(Permissions.Restore);
     private static int Number(string text) => int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out var value) ? value : -1;
 
     private async void Setup_Click(object sender, RoutedEventArgs e) => await CompleteSetupAsync();
+    private void SetupImport_Click(object sender, RoutedEventArgs e)
+    {
+        if (_busy || _service.IsConfigured) return;
+        using var control = new DatabaseImportControl(_service, RunAsync);
+        var area = SystemParameters.WorkArea;
+        var dialog = new Window { Owner = this, Title = "Importar base existente de POS Ropa", Width = Math.Min(1040, area.Width), Height = Math.Min(800, area.Height),
+            MinWidth = Math.Min(900, area.Width), MinHeight = Math.Min(640, area.Height), WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            Background = new SolidColorBrush(Color.FromRgb(244, 247, 251)), Content = control };
+        control.Margin = new Thickness(20); control.Refresh();
+        dialog.Closing += (_, args) => { if (control.IsBusy) args.Cancel = true; };
+        dialog.ShowDialog();
+    }
     private Task<bool> CompleteSetupAsync()
     {
         if (SetupPassword.Password != SetupConfirm.Password) { Message("Las contraseñas no coinciden.", true); return Task.FromResult(false); }
@@ -311,7 +365,12 @@ public partial class MainWindow : Window
     private async void Navigate_Click(object sender, RoutedEventArgs e)
     {
         if (sender is Button { Tag: string page })
+        {
+            if (_page == "sales" && page != "sales" && _salesPos.HasPendingCart &&
+                !UiDialogs.Confirm(this, "Ticket en curso", "Tienes prendas pendientes en Ventas sin cobrar. ¿Deseas salir de Ventas (el borrador se conserva mientras no vacíes o cierres)?", "Salir de Ventas", "Quedarme aquí"))
+                return;
             await RunAsync(() => _service.RegisterActivity(), () => Navigate(page));
+        }
     }
 
     private void UsersGrid_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -368,6 +427,7 @@ public partial class MainWindow : Window
     private void ClearPasswords()
     {
         foreach (var box in new[] { SetupPassword, SetupConfirm, LoginPassword, NewPassword, CurrentPassword, ChangedPassword, ChangedConfirm }) box.Clear();
+        _databaseImport.Reset();
     }
 
     /// <summary>Ensayo de presentación sin ventana visible, con base y contraseñas aleatorias aisladas.</summary>
@@ -377,6 +437,8 @@ public partial class MainWindow : Window
         var checks = new List<string>();
         _service.Initialize();
         Render();
+        Assert(SetupForm.Visibility == Visibility.Visible && SetupImportButton.Visibility == Visibility.Visible,
+            "Primera ejecución ofrece importar una base existente del mismo POS");
         Capture("01-configuracion-inicial.png");
         var password = Convert.ToBase64String(RandomNumberGenerator.GetBytes(24));
         SetupUsername.Text = "admin.demo";
@@ -387,6 +449,19 @@ public partial class MainWindow : Window
         LoginPassword.Password = password;
         Assert(await CompleteLoginAsync(), "Inicio de sesión desde formulario");
         Capture("03-inicio.png");
+        Assert(SidebarScroll.ScrollableHeight == 0, "Panel lateral completo sin recorte en resolución estándar");
+        Assert(DatabaseImportNav.Visibility == Visibility.Visible, "Administrador dispone del acceso Importar datos y respaldos");
+        Navigate("database-import");
+        Assert(DatabaseImportHost.Visibility == Visibility.Visible, "El acceso abre la ventana de importación y recuperación");
+        Capture("datos-importacion.png");
+        Navigate("home");
+        var rootElement = (FrameworkElement)Content;
+        rootElement.Measure(new Size(1000, 700));
+        rootElement.Arrange(new Rect(0, 0, 1000, 700));
+        rootElement.UpdateLayout();
+        var passwordBottom = PasswordNav.TransformToAncestor(ShellPanel).Transform(new Point(0, PasswordNav.ActualHeight)).Y;
+        var footerTop = SidebarFooter.TransformToAncestor(ShellPanel).Transform(new Point(0, 0)).Y;
+        Assert(passwordBottom <= footerTop, "Navegación lateral visible sin superposición en tamaño mínimo");
         Navigate("users");
         foreach (var pair in new[] { ("cajero.ana", "Ana Demo"), ("cajero.luis", "Luis Demo") })
         {
@@ -425,6 +500,32 @@ public partial class MainWindow : Window
         Assert(await CompleteLoginAsync(), "Acceso como cajero");
         Assert(UsersNav.Visibility == Visibility.Collapsed && SettingsNav.Visibility == Visibility.Collapsed && AuditNav.Visibility == Visibility.Collapsed,
             "Acciones administrativas ocultas al cajero");
+        Assert(DatabaseImportNav.Visibility == Visibility.Collapsed, "La importación de base no se ofrece al cajero");
+        Assert(SalesNav.Visibility == Visibility.Visible && CashNav.Visibility == Visibility.Visible,
+            "Accesos directos de Ventas y Caja visibles al cajero");
+        Navigate("sales");
+        Assert(SalesPosHost.Visibility == Visibility.Visible && PageTitle.Text == "Ventas (POS)",
+            "Acceso directo abre Ventas (POS)");
+        var snapShot = _uiAdapter.GetSnapshot();
+        Assert(!snapShot.ShiftSummary.Contains("Esperado", StringComparison.OrdinalIgnoreCase) &&
+               !snapShot.ShiftSummary.Contains("Diferencia", StringComparison.OrdinalIgnoreCase),
+            "Ventas oculta esperado y diferencia al operador");
+        var firstCode = snapShot.Variants.FirstOrDefault()?.Codes.FirstOrDefault() ?? snapShot.Variants.First().Sku;
+        Assert(_salesPos.ScanOrSelectCode(firstCode) && _salesPos.HasPendingCart,
+            "Ventas (POS): lectura agrega prenda al carrito sin abrir cobro directo");
+        CaptureAt("pos-cajero-1366x768.png", 1366, 768);
+        CaptureAt("pos-cajero-1920x1080.png", 1920, 1080);
+        CaptureAt("pos-cajero-1280x720.png", 1280, 720);
+        CaptureAt("pos-cajero-1280x720-dpi125.png", 1024, 576);
+        Navigate("cash");
+        Assert(CashRegisterHost.Visibility == Visibility.Visible && PageTitle.Text == "Caja y arqueo",
+            "Acceso directo abre Caja y arqueo");
+        CaptureAt("caja-1366x768.png", 1366, 768);
+        Navigate("history");
+        Assert(SalesHistoryHost.Visibility == Visibility.Visible && PageTitle.Text == "Historial de ventas y cambios",
+            "Acceso directo abre Historial y cambios");
+        CaptureAt("historial-1366x768.png", 1366, 768);
+        Navigate("home");
         Capture("08-inicio-cajero.png");
         Navigate("catalog");
         Assert(_catalog.ManageTabs.Visibility == Visibility.Collapsed && _catalog.CostColumn.Visibility == Visibility.Collapsed, "Cajero consulta catálogo sin costos ni acciones administrativas");
@@ -442,13 +543,14 @@ public partial class MainWindow : Window
             if (!condition) throw new InvalidOperationException("Fallo en ensayo WPF: " + name);
             checks.Add(name);
         }
-        void Capture(string name)
+        void Capture(string name) => CaptureAt(name, 1240, 850);
+        void CaptureAt(string name, int width, int height)
         {
             var element = (FrameworkElement)Content;
-            element.Measure(new Size(1240, 850));
-            element.Arrange(new Rect(0, 0, 1240, 850));
+            element.Measure(new Size(width, height));
+            element.Arrange(new Rect(0, 0, width, height));
             element.UpdateLayout();
-            var bitmap = new RenderTargetBitmap(1240, 850, 96, 96, PixelFormats.Pbgra32);
+            var bitmap = new RenderTargetBitmap(width, height, 96, 96, PixelFormats.Pbgra32);
             bitmap.Render(element);
             var encoder = new PngBitmapEncoder();
             encoder.Frames.Add(BitmapFrame.Create(bitmap));

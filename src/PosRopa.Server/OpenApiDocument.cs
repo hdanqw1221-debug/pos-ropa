@@ -51,6 +51,11 @@ internal sealed class OpenApiDocument
                     parameters.Add(new() { ["name"] = "includeArchived", ["in"] = "query", ["schema"] = new { type = "boolean", @default = false } });
                 }
                 if (route == "/api/balances") parameters.Add(new() { ["name"] = "code", ["in"] = "query", ["required"] = true, ["schema"] = new { type = "string" } });
+                if (route == "/api/inventory/ledger")
+                {
+                    parameters.Add(new() { ["name"] = "variantId", ["in"] = "query", ["schema"] = new { type = "string", format = "uuid" } });
+                    parameters.Add(new() { ["name"] = "locationId", ["in"] = "query", ["schema"] = new { type = "string", format = "uuid" } });
+                }
                 if (parameters.Count > 0) operation["parameters"] = parameters;
                 methods[method.ToLowerInvariant()] = operation;
             }
@@ -59,7 +64,7 @@ internal sealed class OpenApiDocument
         return JsonSerializer.Serialize(new
         {
             openapi = "3.0.3",
-            info = new { title = "POS Ropa API central", version = "0.3.0", description = "Casos de uso finitos. Importes *Minor en enteros de unidad menor; *Micros en millonésimas de unidad menor. OperationId estable en cada escritura. Los enums se envían como enteros; x-enumNames muestra sus nombres. No existe endpoint Setup ni SQL remoto." },
+            info = new { title = "POS Ropa API central", version = typeof(OpenApiDocument).Assembly.GetName().Version?.ToString(3) ?? "development", description = "Casos de uso finitos. Importes *Minor en enteros de unidad menor; *Micros en millonésimas de unidad menor. OperationId estable en cada escritura. Los enums se envían como enteros; x-enumNames muestra sus nombres. No existe endpoint Setup ni SQL remoto." },
             servers = new[] { new { url = "https://localhost:7443", description = "Sustituir por el servidor y certificado de la tienda." } },
             paths,
             components = new { securitySchemes = new { bearer = new { type = "http", scheme = "bearer", description = "Token opaco en memoria, máximo ocho horas e inactividad según tienda. Login requiere terminal registrada y asignada." } }, schemas = document._schemas }

@@ -2,11 +2,11 @@
 
 Una devolución es un documento compensatorio enlazado con la venta original. El servicio conserva el ticket y crea un consecutivo `D-...`; no elimina la venta ni vuelve a calcularla con los precios actuales. El actor necesita `ventas.devolver` y turno abierto del mismo operador y terminal. El plazo de demostración es 30 días desde la hora UTC de venta y se configura en `CommercePolicy.ReturnDays`.
 
-## Devolución desde la aplicación
+## Devolución y cambios desde Historial
 
-En **Devoluciones**, selecciona ticket, variante y cantidad; elige condición física, medio de reembolso y motivo. La ubicación debe coincidir con la original del ticket. Una prenda dañada ingresa al saldo dañado y su disponibilidad es cero; para revisarla posteriormente se usa el flujo de cambio de condición.
+En **Historial y cambios** (`SalesHistoryControl`), busca por ticket (`V-...`), SKU, prenda o cliente; consulta o reimprime una copia con motivo (sin cobrar ni abrir cajón), registra una **Devolución** parcial/total o confirma un **Cambio de prenda / talla**. La ubicación debe coincidir con la original del ticket. Una prenda dañada ingresa al saldo dañado y una en revisión al saldo correspondiente con disponibilidad cero.
 
-La pantalla básica permite efectivo y saldo a favor. El servicio admite también tarjeta manual y transferencia cuando se proporciona la referencia de una devolución externa ya realizada. La pantalla básica rechaza esos dos medios porque no dispone del campo de comprobante correspondiente. Elegir tarjeta manual no revierte una autorización bancaria automáticamente; las operaciones integradas tienen sus propios estados en [Integraciones](INTEGRACIONES.md).
+La pantalla admite efectivo, saldo a favor, tarjeta manual y transferencia. Para los dos últimos ingresa **Referencia de reversión de tarjeta / transferencia de reembolso**, correspondiente a una devolución externa ya realizada. El campo es obligatorio para esos medios; el servicio también comprueba que el acumulado no supere lo pagado originalmente con ese medio. El registro manual no envía dinero al banco ni revierte automáticamente una autorización. Las operaciones integradas tienen sus propios estados en [Integraciones](INTEGRACIONES.md). El comprobante se conserva en la solicitud idempotente y el mismo formulario se utiliza en modo local y central.
 
 `FindSaleByNumber` permite buscar por número o GUID. `GetSale` y `ListSales` presentan documentos de la sucursal activa y aplican la restricción de costos. El operador puede seleccionar varias líneas a través de `ReturnRequest`; la pantalla básica trabaja con una variante por confirmación.
 

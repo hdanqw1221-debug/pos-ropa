@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "POS Ropa API central",
-    "version": "0.3.0",
+    "version": "0.5.0",
     "description": "Casos de uso finitos. Importes *Minor en enteros de unidad menor; *Micros en millon\u00E9simas de unidad menor. OperationId estable en cada escritura. Los enums se env\u00EDan como enteros; x-enumNames muestra sus nombres. No existe endpoint Setup ni SQL remoto."
   },
   "servers": [
@@ -254,6 +254,265 @@
             }
           }
         }
+      }
+    },
+    "/api/balances/{id}/cancel": {
+      "post": {
+        "operationId": "post_api_balances_id_cancel",
+        "responses": {
+          "200": {
+            "description": "Resultado. Operaci\u00F3n o saldo inexistente puede devolver null.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BalanceRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicto de negocio o versi\u00F3n; no se confirma la escritura.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReasonCommand"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/api/balances/{id}/history": {
+      "get": {
+        "operationId": "get_api_balances_id_history",
+        "responses": {
+          "200": {
+            "description": "Resultado. Operaci\u00F3n o saldo inexistente puede devolver null.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BalanceEntry"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicto de negocio o versi\u00F3n; no se confirma la escritura.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
       }
     },
     "/api/carts/suspended": {
@@ -991,6 +1250,628 @@
         }
       }
     },
+    "/api/customers/loyalty/policy": {
+      "post": {
+        "operationId": "post_api_customers_loyalty_policy",
+        "responses": {
+          "200": {
+            "description": "Resultado. Operaci\u00F3n o saldo inexistente puede devolver null.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoyaltyPolicy"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicto de negocio o versi\u00F3n; no se confirma la escritura.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoyaltyPolicySaveCommand"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/customers/{id}/loyalty/redeem": {
+      "post": {
+        "operationId": "post_api_customers_id_loyalty_redeem",
+        "responses": {
+          "200": {
+            "description": "Resultado. Operaci\u00F3n o saldo inexistente puede devolver null.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BalanceRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicto de negocio o versi\u00F3n; no se confirma la escritura.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoyaltyRedeemCommand"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/api/customers/{id}/workspace": {
+      "get": {
+        "operationId": "get_api_customers_id_workspace",
+        "responses": {
+          "200": {
+            "description": "Resultado. Operaci\u00F3n o saldo inexistente puede devolver null.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerWorkspaceSnapshot"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicto de negocio o versi\u00F3n; no se confirma la escritura.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/api/exchanges": {
+      "post": {
+        "operationId": "post_api_exchanges",
+        "responses": {
+          "200": {
+            "description": "Resultado. Operaci\u00F3n o saldo inexistente puede devolver null.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SaleRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicto de negocio o versi\u00F3n; no se confirma la escritura.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExchangeWithCreditCommand"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/exchanges/quote": {
+      "post": {
+        "operationId": "post_api_exchanges_quote",
+        "responses": {
+          "200": {
+            "description": "Resultado. Operaci\u00F3n o saldo inexistente puede devolver null.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExchangeEstimate"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicto de negocio o versi\u00F3n; no se confirma la escritura.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExchangeQuoteCommand"
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/inventory": {
       "get": {
         "operationId": "get_api_inventory",
@@ -1226,6 +2107,261 @@
             }
           }
         }
+      }
+    },
+    "/api/inventory/condition": {
+      "post": {
+        "operationId": "post_api_inventory_condition",
+        "responses": {
+          "200": {
+            "description": "Resultado. Operaci\u00F3n o saldo inexistente puede devolver null.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StockBalance"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicto de negocio o versi\u00F3n; no se confirma la escritura.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StockConditionCommand"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/inventory/ledger": {
+      "get": {
+        "operationId": "get_api_inventory_ledger",
+        "responses": {
+          "200": {
+            "description": "Resultado. Operaci\u00F3n o saldo inexistente puede devolver null.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/StockMovement"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicto de negocio o versi\u00F3n; no se confirma la escritura.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "variantId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "locationId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
       }
     },
     "/api/inventory/query": {
@@ -1582,6 +2718,132 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/LayawayCreateCommand"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/layaways/expire": {
+      "post": {
+        "operationId": "post_api_layaways_expire",
+        "responses": {
+          "200": {
+            "description": "Resultado. Operaci\u00F3n o saldo inexistente puede devolver null.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicto de negocio o versi\u00F3n; no se confirma la escritura.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OperationCommand"
               }
             }
           }
@@ -2455,6 +3717,840 @@
         ]
       }
     },
+    "/api/pos/runtime": {
+      "get": {
+        "operationId": "get_api_pos_runtime",
+        "responses": {
+          "200": {
+            "description": "Resultado. Operaci\u00F3n o saldo inexistente puede devolver null.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PosRuntimeState"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicto de negocio o versi\u00F3n; no se confirma la escritura.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/printer": {
+      "get": {
+        "operationId": "get_api_printer",
+        "responses": {
+          "200": {
+            "description": "Resultado. Operaci\u00F3n o saldo inexistente puede devolver null.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrinterWorkspaceSnapshot"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicto de negocio o versi\u00F3n; no se confirma la escritura.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/printer/closure": {
+      "post": {
+        "operationId": "post_api_printer_closure",
+        "responses": {
+          "200": {
+            "description": "Resultado. Operaci\u00F3n o saldo inexistente puede devolver null.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShiftPrintJob"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicto de negocio o versi\u00F3n; no se confirma la escritura.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShiftClosurePrintCommand"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/printer/drawer": {
+      "post": {
+        "operationId": "post_api_printer_drawer",
+        "responses": {
+          "200": {
+            "description": "Resultado. Operaci\u00F3n o saldo inexistente puede devolver null.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalOperation"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicto de negocio o versi\u00F3n; no se confirma la escritura.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DrawerOpenCommand"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/printer/profile": {
+      "post": {
+        "operationId": "post_api_printer_profile",
+        "responses": {
+          "200": {
+            "description": "Resultado. Operaci\u00F3n o saldo inexistente puede devolver null.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerAck"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicto de negocio o versi\u00F3n; no se confirma la escritura.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PrinterProfile"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/printer/test": {
+      "post": {
+        "operationId": "post_api_printer_test",
+        "responses": {
+          "200": {
+            "description": "Resultado. Operaci\u00F3n o saldo inexistente puede devolver null.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalOperation"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicto de negocio o versi\u00F3n; no se confirma la escritura.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PrinterTestCommand"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/printer/ticket": {
+      "post": {
+        "operationId": "post_api_printer_ticket",
+        "responses": {
+          "200": {
+            "description": "Resultado. Operaci\u00F3n o saldo inexistente puede devolver null.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrintJob"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicto de negocio o versi\u00F3n; no se confirma la escritura.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TicketPrintCommand"
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/purchases": {
       "get": {
         "operationId": "get_api_purchases",
@@ -2934,6 +5030,139 @@
         }
       }
     },
+    "/api/purchases/{id}/cancel": {
+      "post": {
+        "operationId": "post_api_purchases_id_cancel",
+        "responses": {
+          "200": {
+            "description": "Resultado. Operaci\u00F3n o saldo inexistente puede devolver null.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchaseOrderRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicto de negocio o versi\u00F3n; no se confirma la escritura.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VersionedCommand"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
     "/api/reports": {
       "post": {
         "operationId": "post_api_reports",
@@ -3054,6 +5283,251 @@
             }
           }
         }
+      }
+    },
+    "/api/reports/authorize-export": {
+      "post": {
+        "operationId": "post_api_reports_authorize-export",
+        "responses": {
+          "200": {
+            "description": "Resultado. Operaci\u00F3n o saldo inexistente puede devolver null.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerAck"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicto de negocio o versi\u00F3n; no se confirma la escritura.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportExportAuthorization"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/reports/documents/{id}": {
+      "get": {
+        "operationId": "get_api_reports_documents_id",
+        "responses": {
+          "200": {
+            "description": "Resultado. Operaci\u00F3n o saldo inexistente puede devolver null.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportDocumentDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicto de negocio o versi\u00F3n; no se confirma la escritura.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
       }
     },
     "/api/reports/export-audit": {
@@ -3300,6 +5774,118 @@
         }
       }
     },
+    "/api/reports/options": {
+      "get": {
+        "operationId": "get_api_reports_options",
+        "responses": {
+          "200": {
+            "description": "Resultado. Operaci\u00F3n o saldo inexistente puede devolver null.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportingOptions"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicto de negocio o versi\u00F3n; no se confirma la escritura.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/api/reports/purchases": {
       "post": {
         "operationId": "post_api_reports_purchases",
@@ -3425,7 +6011,245 @@
         }
       }
     },
+    "/api/reports/shifts": {
+      "post": {
+        "operationId": "post_api_reports_shifts",
+        "responses": {
+          "200": {
+            "description": "Resultado. Operaci\u00F3n o saldo inexistente puede devolver null.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ShiftReportRow"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicto de negocio o versi\u00F3n; no se confirma la escritura.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportFilter"
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/returns": {
+      "get": {
+        "operationId": "get_api_returns",
+        "responses": {
+          "200": {
+            "description": "Resultado. Operaci\u00F3n o saldo inexistente puede devolver null.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ReturnRecord"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicto de negocio o versi\u00F3n; no se confirma la escritura.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
       "post": {
         "operationId": "post_api_returns",
         "responses": {
@@ -3776,6 +6600,128 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/SaleRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sales/authorize-discount": {
+      "post": {
+        "operationId": "post_api_sales_authorize-discount",
+        "responses": {
+          "200": {
+            "description": "Resultado. Operaci\u00F3n o saldo inexistente puede devolver null.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiscountApproval"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicto de negocio o versi\u00F3n; no se confirma la escritura.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DiscountAuthorizationCommand"
               }
             }
           }
@@ -4630,6 +7576,380 @@
         }
       }
     },
+    "/api/shifts/pending-approval": {
+      "get": {
+        "operationId": "get_api_shifts_pending-approval",
+        "responses": {
+          "200": {
+            "description": "Resultado. Operaci\u00F3n o saldo inexistente puede devolver null.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PendingShiftClosure"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicto de negocio o versi\u00F3n; no se confirma la escritura.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/shifts/{id}/approve-close": {
+      "post": {
+        "operationId": "post_api_shifts_id_approve-close",
+        "responses": {
+          "200": {
+            "description": "Resultado. Operaci\u00F3n o saldo inexistente puede devolver null.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShiftRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicto de negocio o versi\u00F3n; no se confirma la escritura.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShiftClosureApprovalCommand"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/api/shifts/{id}/entries": {
+      "get": {
+        "operationId": "get_api_shifts_id_entries",
+        "responses": {
+          "200": {
+            "description": "Resultado. Operaci\u00F3n o saldo inexistente puede devolver null.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ShiftCashEntryView"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicto de negocio o versi\u00F3n; no se confirma la escritura.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
     "/api/suppliers": {
       "get": {
         "operationId": "get_api_suppliers",
@@ -4859,6 +8179,371 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/SupplierCreateCommand"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/suppliers/{id}/update": {
+      "post": {
+        "operationId": "post_api_suppliers_id_update",
+        "responses": {
+          "200": {
+            "description": "Resultado. Operaci\u00F3n o saldo inexistente puede devolver null.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupplierRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicto de negocio o versi\u00F3n; no se confirma la escritura.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SupplierSaveCommand"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/api/terminal/dispatch-location": {
+      "get": {
+        "operationId": "get_api_terminal_dispatch-location",
+        "responses": {
+          "200": {
+            "description": "Resultado. Operaci\u00F3n o saldo inexistente puede devolver null.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TerminalDispatchLocationState"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicto de negocio o versi\u00F3n; no se confirma la escritura.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "post": {
+        "operationId": "post_api_terminal_dispatch-location",
+        "responses": {
+          "200": {
+            "description": "Resultado. Operaci\u00F3n o saldo inexistente puede devolver null.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TerminalDispatchLocationState"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicto de negocio o versi\u00F3n; no se confirma la escritura.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TerminalDispatchLocationCommand"
               }
             }
           }
@@ -5455,6 +9140,139 @@
             }
           }
         }
+      }
+    },
+    "/api/transfers/{id}/cancel": {
+      "post": {
+        "operationId": "post_api_transfers_id_cancel",
+        "responses": {
+          "200": {
+            "description": "Resultado. Operaci\u00F3n o saldo inexistente puede devolver null.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StockTransferRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicto de negocio o versi\u00F3n; no se confirma la escritura.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error de validaci\u00F3n, autorizaci\u00F3n, transporte o servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VersionedCommand"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
       }
     },
     "/api/transfers/{id}/dispatch": {
@@ -6442,6 +10260,137 @@
           "reason"
         ]
       },
+      "StockConditionCommand": {
+        "type": "object",
+        "properties": {
+          "operationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "variantId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "locationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "from": {
+            "$ref": "#/components/schemas/InventoryCondition"
+          },
+          "to": {
+            "$ref": "#/components/schemas/InventoryCondition"
+          },
+          "quantity": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "expectedSourceVersion": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "expectedTargetVersion": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "operationId",
+          "variantId",
+          "locationId",
+          "from",
+          "to",
+          "quantity",
+          "expectedSourceVersion",
+          "expectedTargetVersion",
+          "reason"
+        ]
+      },
+      "StockMovement": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "operationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "variantId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "locationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "condition": {
+            "$ref": "#/components/schemas/InventoryCondition"
+          },
+          "quantityDelta": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "reservedDelta": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "transitDelta": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "unitCostMicros": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "revalue": {
+            "type": "boolean"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "reference": {
+            "type": "string"
+          },
+          "occurredUtc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "userId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "branchId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "id",
+          "operationId",
+          "variantId",
+          "locationId",
+          "condition",
+          "quantityDelta",
+          "reservedDelta",
+          "transitDelta",
+          "unitCostMicros",
+          "revalue",
+          "kind",
+          "reason",
+          "reference",
+          "occurredUtc",
+          "userId",
+          "branchId"
+        ]
+      },
       "SupplierRecord": {
         "type": "object",
         "properties": {
@@ -6508,6 +10457,22 @@
         },
         "required": [
           "name"
+        ]
+      },
+      "SupplierSaveCommand": {
+        "type": "object",
+        "properties": {
+          "operationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "supplier": {
+            "$ref": "#/components/schemas/SupplierRecord"
+          }
+        },
+        "required": [
+          "operationId",
+          "supplier"
         ]
       },
       "PurchaseOrderRecord": {
@@ -6762,6 +10727,26 @@
           "reason"
         ]
       },
+      "VersionedCommand": {
+        "type": "object",
+        "properties": {
+          "operationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "expectedVersion": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "operationId",
+          "expectedVersion"
+        ]
+      },
       "StockTransferRecord": {
         "type": "object",
         "properties": {
@@ -6915,26 +10900,6 @@
         "required": [
           "variantId",
           "quantity"
-        ]
-      },
-      "VersionedCommand": {
-        "type": "object",
-        "properties": {
-          "operationId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "expectedVersion": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "reason": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "operationId",
-          "expectedVersion"
         ]
       },
       "ReceiveTransferRequest": {
@@ -7112,6 +11077,42 @@
           },
           "closeReason": {
             "type": "string"
+          },
+          "approvedByUserId": {
+            "allOf": [
+              {
+                "allOf": [
+                  {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                ],
+                "nullable": true
+              }
+            ],
+            "nullable": true
+          },
+          "approvalReason": {
+            "allOf": [
+              {
+                "type": "string"
+              }
+            ],
+            "nullable": true
+          },
+          "approvalCountId": {
+            "allOf": [
+              {
+                "allOf": [
+                  {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                ],
+                "nullable": true
+              }
+            ],
+            "nullable": true
           }
         },
         "required": [
@@ -7154,6 +11155,34 @@
           },
           "reason": {
             "type": "string"
+          },
+          "ledgerVersion": {
+            "allOf": [
+              {
+                "allOf": [
+                  {
+                    "type": "integer",
+                    "format": "int64"
+                  }
+                ],
+                "nullable": true
+              }
+            ],
+            "nullable": true
+          },
+          "revision": {
+            "allOf": [
+              {
+                "allOf": [
+                  {
+                    "type": "integer",
+                    "format": "int64"
+                  }
+                ],
+                "nullable": true
+              }
+            ],
+            "nullable": true
           }
         },
         "required": [
@@ -7181,6 +11210,24 @@
         "required": [
           "operationId",
           "openingMinor"
+        ]
+      },
+      "ShiftCashEntryView": {
+        "type": "object",
+        "properties": {
+          "entry": {
+            "$ref": "#/components/schemas/CashEntry"
+          },
+          "operatorName": {
+            "type": "string"
+          },
+          "documentNumber": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "entry",
+          "operatorName"
         ]
       },
       "CashEntry": {
@@ -7334,6 +11381,91 @@
           "reason"
         ]
       },
+      "PendingShiftClosure": {
+        "type": "object",
+        "properties": {
+          "shiftId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "countId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "countedByUserId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "operatorName": {
+            "type": "string"
+          },
+          "registerName": {
+            "type": "string"
+          },
+          "businessDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "countedMinor": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "expectedMinor": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "differenceMinor": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "ledgerVersion": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "requiresRecount": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "shiftId",
+          "countId",
+          "countedByUserId",
+          "operatorName",
+          "registerName",
+          "businessDate",
+          "countedMinor",
+          "expectedMinor",
+          "differenceMinor",
+          "ledgerVersion",
+          "requiresRecount"
+        ]
+      },
+      "ShiftClosureApprovalCommand": {
+        "type": "object",
+        "properties": {
+          "operationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "countId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "expectedLedgerVersion": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "operationId",
+          "countId",
+          "expectedLedgerVersion",
+          "reason"
+        ]
+      },
       "SaleRecord": {
         "type": "object",
         "properties": {
@@ -7441,6 +11573,29 @@
                   }
                 ],
                 "nullable": true
+              }
+            ],
+            "nullable": true
+          },
+          "storeName": {
+            "type": "string"
+          },
+          "branchName": {
+            "type": "string"
+          },
+          "registerName": {
+            "type": "string"
+          },
+          "cashierName": {
+            "type": "string"
+          },
+          "receiptTimeZoneId": {
+            "type": "string"
+          },
+          "discountApproval": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DiscountApproval"
               }
             ],
             "nullable": true
@@ -7629,6 +11784,50 @@
           "reference"
         ]
       },
+      "DiscountApproval": {
+        "type": "object",
+        "properties": {
+          "authorizationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "approverUserId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "approverName": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "authorizationId",
+          "approverUserId",
+          "approverName",
+          "reason"
+        ]
+      },
+      "DiscountAuthorizationCommand": {
+        "type": "object",
+        "properties": {
+          "username": {
+            "type": "string"
+          },
+          "password": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "username",
+          "password",
+          "reason"
+        ]
+      },
       "SaleQuote": {
         "type": "object",
         "properties": {
@@ -7727,6 +11926,14 @@
                   }
                 ],
                 "nullable": true
+              }
+            ],
+            "nullable": true
+          },
+          "discountApproval": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DiscountApproval"
               }
             ],
             "nullable": true
@@ -8036,6 +12243,301 @@
           "condition"
         ]
       },
+      "ExchangeEstimate": {
+        "type": "object",
+        "properties": {
+          "returnMinor": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "replacementMinor": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "dueMinor": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "remainingCreditMinor": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "required": [
+          "returnMinor",
+          "replacementMinor",
+          "dueMinor",
+          "remainingCreditMinor"
+        ]
+      },
+      "ExchangeQuoteCommand": {
+        "type": "object",
+        "properties": {
+          "saleId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "returned": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReturnInput"
+            }
+          },
+          "locationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "replacement": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CartLine"
+            }
+          }
+        },
+        "required": [
+          "saleId",
+          "returned",
+          "locationId",
+          "replacement"
+        ]
+      },
+      "ExchangeWithCreditCommand": {
+        "type": "object",
+        "properties": {
+          "operationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "saleId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "returned": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReturnInput"
+            }
+          },
+          "locationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "replacement": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CartLine"
+            }
+          },
+          "difference": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TenderInput"
+            }
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "operationId",
+          "saleId",
+          "returned",
+          "locationId",
+          "replacement",
+          "difference",
+          "reason"
+        ]
+      },
+      "PosRuntimeState": {
+        "type": "object",
+        "properties": {
+          "policy": {
+            "$ref": "#/components/schemas/CommercePolicy"
+          },
+          "printer": {
+            "$ref": "#/components/schemas/PrinterProfile"
+          },
+          "dispatchLocationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "dispatchLocationName": {
+            "type": "string"
+          },
+          "canEditDispatchLocation": {
+            "type": "boolean"
+          },
+          "paymentPolicy": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OperatingPolicy"
+              }
+            ],
+            "nullable": true
+          }
+        },
+        "required": [
+          "policy",
+          "printer",
+          "dispatchLocationId",
+          "dispatchLocationName",
+          "canEditDispatchLocation"
+        ]
+      },
+      "CommercePolicy": {
+        "type": "object",
+        "properties": {
+          "returnDays": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "maximumDiscountBasisPoints": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "closeDifferenceLimitMinor": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "allowFiscalPending": {
+            "type": "boolean"
+          },
+          "autoOpenDrawerOnCash": {
+            "type": "boolean"
+          },
+          "autoPrintTickets": {
+            "type": "boolean"
+          },
+          "loyaltyEnabled": {
+            "type": "boolean"
+          },
+          "loyaltySpendMinorPerPoint": {
+            "allOf": [
+              {
+                "allOf": [
+                  {
+                    "type": "integer",
+                    "format": "int64"
+                  }
+                ],
+                "nullable": true
+              }
+            ],
+            "nullable": true
+          },
+          "loyaltyCreditMinorPerPoint": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "PrinterProfile": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "transport": {
+            "$ref": "#/components/schemas/PrinterTransport"
+          },
+          "paperWidthMm": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "encodingName": {
+            "type": "string"
+          },
+          "escPosCodePage": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "host": {
+            "type": "string"
+          },
+          "port": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "timeoutMilliseconds": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "feedLines": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "cut": {
+            "type": "boolean"
+          },
+          "ticketCode128": {
+            "allOf": [
+              {
+                "type": "string"
+              }
+            ],
+            "nullable": true
+          }
+        }
+      },
+      "PrinterTransport": {
+        "type": "integer",
+        "enum": [
+          0,
+          1,
+          2
+        ],
+        "x-enumNames": [
+          "Simulated",
+          "WindowsRaw",
+          "Tcp"
+        ]
+      },
+      "OperatingPolicy": {
+        "type": "object",
+        "properties": {
+          "manualCardEnabled": {
+            "type": "boolean"
+          },
+          "transferEnabled": {
+            "type": "boolean"
+          },
+          "integratedCardEnabled": {
+            "type": "boolean"
+          }
+        }
+      },
+      "TerminalDispatchLocationState": {
+        "type": "object",
+        "properties": {
+          "locationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "locationName": {
+            "type": "string"
+          },
+          "canEdit": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "locationId",
+          "locationName",
+          "canEdit"
+        ]
+      },
+      "TerminalDispatchLocationCommand": {
+        "type": "object",
+        "properties": {
+          "locationId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "locationId"
+        ]
+      },
       "SuspendedCart": {
         "type": "object",
         "properties": {
@@ -8088,6 +12590,14 @@
               }
             ],
             "nullable": true
+          },
+          "globalDiscountMinor": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "globalDiscountBasisPoints": {
+            "type": "integer",
+            "format": "int32"
           }
         },
         "required": [
@@ -8103,6 +12613,14 @@
             "format": "uuid"
           },
           "quantity": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "discountMinor": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "discountBasisPoints": {
             "type": "integer",
             "format": "int32"
           }
@@ -8185,20 +12703,65 @@
           "createdUtc"
         ]
       },
-      "CustomerSaveCommand": {
+      "CustomerWorkspaceSnapshot": {
         "type": "object",
         "properties": {
-          "operationId": {
-            "type": "string",
-            "format": "uuid"
-          },
           "customer": {
             "$ref": "#/components/schemas/CustomerRecord"
+          },
+          "sales": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SaleRecord"
+            }
+          },
+          "returns": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReturnRecord"
+            }
+          },
+          "layaways": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LayawayRecord"
+            }
+          },
+          "balances": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BalanceRecord"
+            }
+          },
+          "balanceHistory": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BalanceEntry"
+            }
+          },
+          "loyaltyHistory": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LoyaltyEntry"
+            }
+          },
+          "loyaltyPolicy": {
+            "$ref": "#/components/schemas/LoyaltyPolicy"
+          },
+          "canManageLoyalty": {
+            "type": "boolean"
           }
         },
         "required": [
-          "operationId",
-          "customer"
+          "customer",
+          "sales",
+          "returns",
+          "layaways",
+          "balances",
+          "balanceHistory",
+          "loyaltyHistory",
+          "loyaltyPolicy",
+          "canManageLoyalty"
         ]
       },
       "LayawayRecord": {
@@ -8362,6 +12925,201 @@
           "occurredUtc"
         ]
       },
+      "BalanceRecord": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string"
+          },
+          "customerId": {
+            "allOf": [
+              {
+                "allOf": [
+                  {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                ],
+                "nullable": true
+              }
+            ],
+            "nullable": true
+          },
+          "kind": {
+            "$ref": "#/components/schemas/TenderKind"
+          },
+          "balanceMinor": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "createdUtc": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "kind",
+          "balanceMinor",
+          "active",
+          "createdUtc"
+        ]
+      },
+      "BalanceEntry": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "operationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "balanceId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "documentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "deltaMinor": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "occurredUtc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "userId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "operationId",
+          "balanceId",
+          "documentId",
+          "deltaMinor",
+          "occurredUtc",
+          "userId",
+          "reason"
+        ]
+      },
+      "LoyaltyEntry": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "customerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "documentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "points": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "occurredUtc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "customerId",
+          "documentId",
+          "points",
+          "occurredUtc",
+          "reason"
+        ]
+      },
+      "LoyaltyPolicy": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "spendMinorPerPoint": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "creditMinorPerPoint": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "LoyaltyRedeemCommand": {
+        "type": "object",
+        "properties": {
+          "operationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "points": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "required": [
+          "operationId",
+          "points"
+        ]
+      },
+      "LoyaltyPolicySaveCommand": {
+        "type": "object",
+        "properties": {
+          "operationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "policy": {
+            "$ref": "#/components/schemas/LoyaltyPolicy"
+          }
+        },
+        "required": [
+          "operationId",
+          "policy"
+        ]
+      },
+      "CustomerSaveCommand": {
+        "type": "object",
+        "properties": {
+          "operationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "customer": {
+            "$ref": "#/components/schemas/CustomerRecord"
+          }
+        },
+        "required": [
+          "operationId",
+          "customer"
+        ]
+      },
       "LayawayCreateCommand": {
         "type": "object",
         "properties": {
@@ -8465,54 +13223,6 @@
           "reason"
         ]
       },
-      "BalanceRecord": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "code": {
-            "type": "string"
-          },
-          "customerId": {
-            "allOf": [
-              {
-                "allOf": [
-                  {
-                    "type": "string",
-                    "format": "uuid"
-                  }
-                ],
-                "nullable": true
-              }
-            ],
-            "nullable": true
-          },
-          "kind": {
-            "$ref": "#/components/schemas/TenderKind"
-          },
-          "balanceMinor": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "active": {
-            "type": "boolean"
-          },
-          "createdUtc": {
-            "type": "string",
-            "format": "date-time"
-          }
-        },
-        "required": [
-          "id",
-          "code",
-          "kind",
-          "balanceMinor",
-          "active",
-          "createdUtc"
-        ]
-      },
       "GiftIssueCommand": {
         "type": "object",
         "properties": {
@@ -8545,6 +13255,405 @@
         "required": [
           "operationId",
           "amountMinor",
+          "reason"
+        ]
+      },
+      "ReasonCommand": {
+        "type": "object",
+        "properties": {
+          "operationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "operationId",
+          "reason"
+        ]
+      },
+      "PrinterWorkspaceSnapshot": {
+        "type": "object",
+        "properties": {
+          "profile": {
+            "$ref": "#/components/schemas/PrinterProfile"
+          },
+          "sales": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PrintableSale"
+            }
+          },
+          "shifts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PrintableShift"
+            }
+          },
+          "tickets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PrintJob"
+            }
+          },
+          "closures": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShiftPrintJob"
+            }
+          },
+          "canConfigure": {
+            "type": "boolean"
+          },
+          "canPrint": {
+            "type": "boolean"
+          },
+          "canClose": {
+            "type": "boolean"
+          },
+          "canOpenDrawer": {
+            "type": "boolean"
+          },
+          "peripheralOperations": {
+            "allOf": [
+              {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/ExternalOperation"
+                }
+              }
+            ],
+            "nullable": true
+          }
+        },
+        "required": [
+          "profile",
+          "sales",
+          "shifts",
+          "tickets",
+          "closures",
+          "canConfigure",
+          "canPrint",
+          "canClose",
+          "canOpenDrawer"
+        ]
+      },
+      "PrintableSale": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "string"
+          },
+          "businessDate": {
+            "type": "string",
+            "format": "date"
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "businessDate"
+        ]
+      },
+      "PrintableShift": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "businessDate": {
+            "type": "string",
+            "format": "date"
+          }
+        },
+        "required": [
+          "id",
+          "businessDate"
+        ]
+      },
+      "PrintJob": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "saleId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "userId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "createdUtc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "copy": {
+            "type": "boolean"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "attempts": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "lastError": {
+            "type": "string"
+          },
+          "requestReason": {
+            "allOf": [
+              {
+                "type": "string"
+              }
+            ],
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "saleId",
+          "userId",
+          "createdUtc",
+          "copy",
+          "reason",
+          "state",
+          "attempts",
+          "lastError"
+        ]
+      },
+      "ShiftPrintJob": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "shiftId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "userId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "createdUtc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "copy": {
+            "type": "boolean"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "attempts": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "lastError": {
+            "type": "string"
+          },
+          "content": {
+            "type": "string"
+          },
+          "lastAttemptUtc": {
+            "allOf": [
+              {
+                "allOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time"
+                  }
+                ],
+                "nullable": true
+              }
+            ],
+            "nullable": true
+          },
+          "requestReason": {
+            "allOf": [
+              {
+                "type": "string"
+              }
+            ],
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "shiftId",
+          "userId",
+          "createdUtc",
+          "copy",
+          "reason",
+          "state",
+          "attempts",
+          "lastError",
+          "content"
+        ]
+      },
+      "ExternalOperation": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "documentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "provider": {
+            "type": "string"
+          },
+          "amountMinor": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "state": {
+            "$ref": "#/components/schemas/ExternalState"
+          },
+          "reference": {
+            "type": "string"
+          },
+          "attempts": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "lastError": {
+            "type": "string"
+          },
+          "updatedUtc": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "documentId",
+          "kind",
+          "provider",
+          "amountMinor",
+          "state",
+          "reference",
+          "attempts",
+          "lastError",
+          "updatedUtc"
+        ]
+      },
+      "ExternalState": {
+        "type": "integer",
+        "enum": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "x-enumNames": [
+          "Initiated",
+          "Pending",
+          "Approved",
+          "Rejected",
+          "Compensated",
+          "Reconcile"
+        ]
+      },
+      "TicketPrintCommand": {
+        "type": "object",
+        "properties": {
+          "operationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "saleId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "copy": {
+            "type": "boolean"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "operationId",
+          "saleId",
+          "copy",
+          "reason"
+        ]
+      },
+      "ShiftClosurePrintCommand": {
+        "type": "object",
+        "properties": {
+          "operationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "shiftId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "copy": {
+            "type": "boolean"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "operationId",
+          "shiftId",
+          "copy",
+          "reason"
+        ]
+      },
+      "PrinterTestCommand": {
+        "type": "object",
+        "properties": {
+          "operationId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "operationId"
+        ]
+      },
+      "DrawerOpenCommand": {
+        "type": "object",
+        "properties": {
+          "operationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "operationId",
           "reason"
         ]
       },
@@ -8681,6 +13790,57 @@
               }
             ],
             "nullable": true
+          },
+          "variantId": {
+            "allOf": [
+              {
+                "allOf": [
+                  {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                ],
+                "nullable": true
+              }
+            ],
+            "nullable": true
+          },
+          "productId": {
+            "allOf": [
+              {
+                "allOf": [
+                  {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                ],
+                "nullable": true
+              }
+            ],
+            "nullable": true
+          },
+          "category": {
+            "type": "string"
+          },
+          "size": {
+            "type": "string"
+          },
+          "color": {
+            "type": "string"
+          },
+          "locationId": {
+            "allOf": [
+              {
+                "allOf": [
+                  {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                ],
+                "nullable": true
+              }
+            ],
+            "nullable": true
           }
         },
         "required": [
@@ -8754,6 +13914,32 @@
           },
           "color": {
             "type": "string"
+          },
+          "variantId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "productId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "product": {
+            "type": "string"
+          },
+          "cashierId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "cashier": {
+            "type": "string"
+          },
+          "locationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "netDiscountMinor": {
+            "type": "integer",
+            "format": "int64"
           }
         },
         "required": [
@@ -8766,6 +13952,237 @@
           "netMinor",
           "taxMinor",
           "totalMinor"
+        ]
+      },
+      "ReportingOptions": {
+        "type": "object",
+        "properties": {
+          "products": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReportChoice"
+            }
+          },
+          "variants": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReportChoice"
+            }
+          },
+          "cashiers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReportChoice"
+            }
+          },
+          "locations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReportChoice"
+            }
+          },
+          "suppliers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReportChoice"
+            }
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "sizes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "colors": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "products",
+          "variants",
+          "cashiers",
+          "locations",
+          "suppliers",
+          "categories",
+          "sizes",
+          "colors"
+        ]
+      },
+      "ReportChoice": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "ReportDocumentDetail": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          },
+          "businessDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "scale": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "originalSaleId": {
+            "allOf": [
+              {
+                "allOf": [
+                  {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                ],
+                "nullable": true
+              }
+            ],
+            "nullable": true
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReportLine"
+            }
+          },
+          "payments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReportDocumentPayment"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "number",
+          "businessDate",
+          "currency",
+          "scale",
+          "lines",
+          "payments"
+        ]
+      },
+      "ReportDocumentPayment": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/TenderKind"
+          },
+          "amountMinor": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "receivedMinor": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "changeMinor": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "reference": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "amountMinor",
+          "receivedMinor",
+          "changeMinor",
+          "reference"
+        ]
+      },
+      "ShiftReportRow": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "userId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "cashier": {
+            "type": "string"
+          },
+          "registerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "businessDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "closedUtc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "openingMinor": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "expectedMinor": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "countedMinor": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "differenceMinor": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "userId",
+          "cashier",
+          "registerId",
+          "businessDate",
+          "closedUtc",
+          "openingMinor",
+          "expectedMinor",
+          "countedMinor",
+          "differenceMinor",
+          "reason"
         ]
       },
       "InventoryReport": {
@@ -8862,6 +14279,34 @@
           },
           "onlyBelowMinimum": {
             "type": "boolean"
+          },
+          "variantId": {
+            "allOf": [
+              {
+                "allOf": [
+                  {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                ],
+                "nullable": true
+              }
+            ],
+            "nullable": true
+          },
+          "productId": {
+            "allOf": [
+              {
+                "allOf": [
+                  {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                ],
+                "nullable": true
+              }
+            ],
+            "nullable": true
           }
         },
         "required": [
@@ -9001,88 +14446,6 @@
           "netSoldUnits"
         ]
       },
-      "StockMovement": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "operationId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "variantId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "locationId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "condition": {
-            "$ref": "#/components/schemas/InventoryCondition"
-          },
-          "quantityDelta": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "reservedDelta": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "transitDelta": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "unitCostMicros": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "revalue": {
-            "type": "boolean"
-          },
-          "kind": {
-            "type": "string"
-          },
-          "reason": {
-            "type": "string"
-          },
-          "reference": {
-            "type": "string"
-          },
-          "occurredUtc": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "userId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "branchId": {
-            "type": "string",
-            "format": "uuid"
-          }
-        },
-        "required": [
-          "id",
-          "operationId",
-          "variantId",
-          "locationId",
-          "condition",
-          "quantityDelta",
-          "reservedDelta",
-          "transitDelta",
-          "unitCostMicros",
-          "revalue",
-          "kind",
-          "reason",
-          "reference",
-          "occurredUtc",
-          "userId",
-          "branchId"
-        ]
-      },
       "PurchaseReportRow": {
         "type": "object",
         "properties": {
@@ -9164,6 +14527,17 @@
         "required": [
           "kind",
           "reference"
+        ]
+      },
+      "ReportExportAuthorization": {
+        "type": "object",
+        "properties": {
+          "includesCosts": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "includesCosts"
         ]
       },
       "TerminalRegistration": {

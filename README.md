@@ -1,13 +1,13 @@
 # POS Ropa
 
 POS de escritorio en español para Windows, WPF / .NET 10 y SQLite. Versión
-**0.3.0**: catálogo, inventario y compras, ventas y pagos mixtos, caja, devoluciones,
+**0.5.0**: caja local sin datáfono, recuperación de datos, catálogo, compras, ventas, caja, devoluciones,
 cambios, clientes, apartados, regalos, reportes y operación mediante servidor central.
 Los permisos se comprueban en los casos de uso. Los cobros, saldos y movimientos de
 stock se confirman juntos y conservan un identificador para recuperar reintentos.
 
 [Repositorio privado](https://github.com/hdanqw1221-debug/pos-ropa) ·
-[Descargar instalador](https://github.com/hdanqw1221-debug/pos-ropa/releases/tag/v0.3.0)
+[Descargar instalador](https://github.com/hdanqw1221-debug/pos-ropa/releases/tag/v0.5.0)
 
 El país, la moneda y las políticas iniciales son de demostración. Los adaptadores
 bancarios y fiscales incluidos son simuladores; su activación en un comercio real
@@ -17,14 +17,14 @@ distingue pruebas automáticas, instalación y comprobaciones físicas pendiente
 ## Abrir el programa
 
 Haz doble clic en **Iniciar_POS.cmd**. El lanzador usa la publicación disponible
-en artifacts/release/app; si falta, compila en una carpeta de desarrollo aislada.
+en artifacts/release/app-0.5.0; si falta, compila en una carpeta de desarrollo aislada.
 El instalador reproducible se genera con:
 
 ~~~powershell
 powershell -NoProfile -File scripts/build-installer.ps1
 ~~~
 
-Resultado: artifacts/release/PosRopa-0.3.0-win-x64-Setup.exe. Instala por usuario,
+Resultado: artifacts/release/PosRopa-0.5.0-win-x64-Setup.exe. Instala por usuario,
 incluye el runtime y conserva los datos al actualizar o desinstalar. Consulta
 [instalación y actualización](docs/INSTALACION_Y_ACTUALIZACION.md).
 
@@ -33,23 +33,51 @@ caracteres. No hay credenciales predeterminadas. Mostrador y Bodega se crean sin
 stock. La base habitual está en %LOCALAPPDATA%/PosRopa/data/posropa.db, las
 imágenes en images y los errores técnicos en logs, fuera de los binarios.
 
+## Actualizar sin perder usuarios ni ventas
+
+Instala la nueva versión sobre la instalación anterior y abre el mismo acceso
+directo con el mismo usuario de Windows. La base queda fuera de los binarios:
+**no necesitas importarla en cada actualización**. Antes de actualizar, crea una
+copia ZIP verificada y termina las operaciones pendientes.
+
+**Importar datos y respaldos**, en el menú y en el primer inicio, permite recuperar
+un ZIP o una base `.db` de este mismo POS en una carpeta nueva. Muestra el contenido,
+exige el administrador del origen y conserva usuarios, ventas, stock y saldos.
+**Usar esta carpeta al iniciar** guarda la ubicación para los siguientes accesos y
+actualizaciones. Nunca reemplaza una base abierta ni mezcla tiendas.
+
+En **Gestión operativa → Preparar producción** puedes respaldar y activar el perfil
+de una caja local, efectivo y ticket comercial sin datáfono. La transferencia es
+opcional; tarjetas e integración bancaria quedan deshabilitadas para nuevos cobros.
+No se borran datos existentes. Consulta [actualización y recuperación](docs/ACTUALIZAR_SIN_PERDER_DATOS.md)
+y [preparación de la caja](docs/PRODUCCION_LOCAL.md).
+
 ## Primer recorrido
 
 1. En **Catálogo → Archivos**, previsualiza y confirma la plantilla de seis
    variantes, o crea tu matriz de tallas y colores.
 2. En **Operación de tienda → Inventario**, registra la existencia inicial con
-   cantidad, costo y motivo. **Compras** permite pedir y recibir parcialmente.
-3. En **Caja**, abre un turno con su fondo. En **Ventas**, usa F2 para el lector;
-   un código y Enter agregan una unidad. Desmarca el modo lector para introducir
-   pagos y pulsa **Recalcular total** antes de confirmar. F8 confirma el cobro.
+   cantidad, costo y motivo. **Compras y stock** permite administrar proveedores,
+   pedidos de varias prendas, recepciones parciales, devoluciones y traslados.
+3. En **Caja**, abre un turno con su fondo inicial (el esperado y la diferencia no se
+   filtran en la barra superior de Ventas). En **Ventas (POS)** (`SalesPosControl`),
+   usa F2 para enfocar búsqueda/escáner, F5 para actualizar o haz clic en una prenda
+   para elegir talla y color; pulsa **Cobrar · F8** para abrir el diálogo de cobro
+   dedicado (`PaymentDialog`) donde se elige efectivo, tarjeta manual, transferencia,
+   bono/saldo o pago mixto y se confirma explícitamente.
 4. Los pagos distinguen importe aplicado, efectivo recibido y cambio. Una venta
    de 100 con tarjeta 40 y efectivo recibido 80 registra cambio 20 y efectivo neto 60.
-5. Usa **Devoluciones**, **Clientes y apartados** y **Reportes** para los recorridos
-   correspondientes. Una devolución conserva precios, descuentos, impuestos y
-   costo históricos; una prenda dañada queda fuera del stock vendible.
-6. **Gestión operativa** configura políticas e impuestos, precios, promociones,
-   conteos, denominaciones, impresora, respaldos y conciliación de demostración.
-   El conteo de efectivo revela el esperado después de confirmar el primer conteo.
+   Los descuentos por encima de rol o tope admiten modal de autorización de supervisor
+   sin persistir contraseñas.
+5. Usa **Historial y cambios** (`SalesHistoryControl`) para buscar tickets, reimprimir
+   copias sin cobrar ni abrir cajón, registrar devoluciones históricas parciales/totales
+   o ejecutar cambios de talla/color atómicos. Usa **Gestión de clientes** y **Reportes detallados**
+   para apartados, regalos y exportaciones.
+6. En **Caja y arqueo** (`CashRegisterControl`), separa medios electrónicos de efectivo,
+   registra ingresos/retiros con confirmación, realiza el conteo ciego por denominación
+   (distinguiendo `0` confirmado de `Pendiente de conteo`) y gestiona cierres o copias.
+   **Gestión operativa → Impresora y lector HID** configura impresora térmica, prefijo/sufijo
+   HID y diagnóstico sin mezclar controles técnicos en Ventas.
 
 Ctrl+L protege la sesión. Los usuarios tienen permisos por rol y no reciben costos
 sin autorización. Los carritos suspendidos no reservan existencias; los apartados sí.
@@ -104,5 +132,6 @@ credenciales, respaldos y binarios de desarrollo quedan fuera de Git.
 - [Arquitectura](docs/ARQUITECTURA.md), [modelo de datos](docs/MODELO_DATOS.md),
   [contratos](docs/CONTRATOS_DE_CODIGO.md), [decisiones](docs/decisiones/),
   [trazabilidad](docs/TRAZABILIDAD.md), [estado](docs/ESTADO.md) e [historial](CHANGELOG.md).
+- [Auditoría y ventanas completadas](docs/AUDITORIA.md), con correcciones y evidencia.
 
 Se conserva sin cambios Prompt_POS_ropa_por_fases.md como especificación original.

@@ -1,4 +1,4 @@
-﻿[CmdletBinding()]
+[CmdletBinding()]
 param(
     [string]$Version = '',
     [ValidatePattern('^[A-Za-z0-9._-]{1,90}$')][string]$AppId = 'PosRopa.Desktop',
@@ -69,17 +69,33 @@ if ([string]::IsNullOrWhiteSpace($Version)) {
     $Version = [string]$buildProperties.Project.PropertyGroup.Version
 }
 if ($Version -notmatch '^\d{1,5}\.\d{1,5}\.\d{1,5}(\.\d{1,5})?$' -or ($Version.Split('.') | Where-Object { [int]$_ -gt 65535 })) { throw 'Version debe tener tres o cuatro numeros entre 0 y 65535.' }
-if ([string]::IsNullOrWhiteSpace($PayloadDirectory)) { $PayloadDirectory = Join-Path $releaseRoot 'app' }
+if ([string]::IsNullOrWhiteSpace($PayloadDirectory)) { $PayloadDirectory = Join-Path $releaseRoot ("app-" + $Version) }
 $PayloadDirectory = Confirm-ChildPath $PayloadDirectory $artifactsRoot
 if (-not $SkipPublish) {
     # El payload se reconstruye de cero para que una DLL retirada no permanezca en el instalador.
     if (Test-Path -LiteralPath $PayloadDirectory) {
         $verifiedPayload = Confirm-ChildPath $PayloadDirectory $releaseRoot
+        foreach ($operatorProcess in @(Get-Process -Name PosRopa -ErrorAction SilentlyContinue)) {
+            try {
+                $loadedHere = @($operatorProcess.Modules | Where-Object { $_.FileName.StartsWith($verifiedPayload + [IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase) })
+                if ($loadedHere.Count) { throw "La publicacion esta en uso (PID $($operatorProcess.Id)). Usa otro -PayloadDirectory dentro de artifacts/release; no cierres la aplicacion del operador." }
+            }
+            catch [System.ComponentModel.Win32Exception] { throw 'No se pudo comprobar si la publicacion esta en uso; elige otro -PayloadDirectory.' }
+        }
         Remove-Item -LiteralPath $verifiedPayload -Recurse -Force
     }
-    Invoke-DotNet @('publish', (Join-Path $workspaceRoot 'src/PosRopa.Desktop/PosRopa.Desktop.csproj'), '--configuration', 'Release',
-        '--runtime', 'win-x64', '--self-contained', 'true', '--artifacts-path', (Join-Path $artifactsRoot 'build-installer'),
-        '--output', $PayloadDirectory, '-p:PublishSingleFile=false', '-p:PublishTrimmed=false', '-p:RuntimeFrameworkVersion=10.0.11')
+    $lockBackups = @{}
+    foreach ($lockFile in Get-ChildItem -LiteralPath (Join-Path $workspaceRoot 'src') -Filter 'packages.lock.json' -Recurse) {
+        $lockBackups[$lockFile.FullName] = [IO.File]::ReadAllBytes($lockFile.FullName)
+    }
+    try {
+        Invoke-DotNet @('publish', (Join-Path $workspaceRoot 'src/PosRopa.Desktop/PosRopa.Desktop.csproj'), '--configuration', 'Release',
+            '--runtime', 'win-x64', '--self-contained', 'true', '--artifacts-path', (Join-Path $artifactsRoot 'build-installer'),
+            '--output', $PayloadDirectory, '-p:PublishSingleFile=false', '-p:PublishTrimmed=false', '-p:RuntimeFrameworkVersion=10.0.11')
+    }
+    finally {
+        foreach ($entry in $lockBackups.GetEnumerator()) { [IO.File]::WriteAllBytes($entry.Key, $entry.Value) }
+    }
 }
 foreach ($requiredFile in @('PosRopa.exe', 'coreclr.dll', 'PresentationFramework.dll', 'PosRopa.runtimeconfig.json')) {
     if (-not (Test-Path -LiteralPath (Join-Path $PayloadDirectory $requiredFile))) { throw "Payload incompleto: falta $requiredFile" }

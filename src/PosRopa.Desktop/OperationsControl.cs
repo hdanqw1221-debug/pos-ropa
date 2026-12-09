@@ -37,7 +37,7 @@ public sealed class OperationsControl : UserControl
         ("Destino", "Destination"), ("Cantidad", "Quantity"), ("Estado", "State"));
     private readonly DataGrid _sales = Grid(("Ticket", "Ticket"), ("Fecha", "Date"), ("Total", "Total"), ("Estado", "State"));
     private readonly DataGrid _cartGrid = Grid(("SKU", "Sku"), ("Prenda y variante", "Name"), ("Cantidad", "Quantity"),
-        ("Precio", "Price"), ("Subtotal", "Subtotal"));
+        ("Precio", "Price"), ("Subtotal", "Subtotal"), ("Descuento importe", "Discount"), ("Descuento %", "DiscountPercent"));
     private readonly DataGrid _customers = Grid(("Cliente", "Name"), ("Contacto", "Contact"));
     private readonly DataGrid _layaways = Grid(("Apartado", "Number"), ("Cliente", "Customer"), ("Total", "Total"),
         ("Abonado", "Paid"), ("Pendiente", "Pending"), ("Estado", "State"));
@@ -51,10 +51,10 @@ public sealed class OperationsControl : UserControl
     private readonly TextBox _inventoryQuantity = Input("1"), _inventoryCost = Input("0"), _inventoryReason = Input(),
         _supplier = Input(), _purchaseQuantity = Input("1"), _purchaseCost = Input("0"), _receiptQuantity = Input("1"),
         _transferQuantity = Input("1"), _transferReason = Input(), _scan = Input(), _saleQuantity = Input("1"),
-        _discount = Input("0"), _cash = Input("0"), _card = Input("0"), _bank = Input("0"), _paymentReference = Input(),
-        _giftCode = Input(), _giftAmount = Input("0"), _openingFund = Input("0"), _cashAmount = Input("0"),
+        _discount = Input("0"), _globalPercent = Input("0"), _lineDiscount = Input("0"), _linePercent = Input("0"), _cash = Input("0"), _card = Input("0"), _bank = Input("0"), _paymentReference = Input(),
+        _giftCode = Input(), _giftAmount = Input("0"), _salesOpeningFund = Input("0"), _openingFund = Input("0"), _cashAmount = Input("0"),
         _cashReason = Input(), _counted = Input(), _closeReason = Input(), _returnQuantity = Input("1"),
-        _returnReason = Input(), _customerName = Input(), _customerContact = Input(), _layawayQuantity = Input("1"),
+        _returnReason = Input(), _refundReference = Input(), _customerName = Input(), _customerContact = Input(), _layawayQuantity = Input("1"),
         _layawayDeposit = Input("0"), _layawayPayment = Input(), _layawayReason = Input(), _giftIssue = Input(),
         _giftReason = Input(), _drawerReason = Input();
     private readonly CheckBox _nonSalable = new() { Content = "Ajustar existencias no vendibles", Margin = new Thickness(0, 8, 0, 8) },
@@ -62,10 +62,21 @@ public sealed class OperationsControl : UserControl
     private readonly CheckBox _scanMode = new() { Content = "Modo lector: proteger importes. Desmarca para introducir pagos o cantidades.", IsChecked = true, Margin = new Thickness(0, 8, 0, 8) };
     private readonly DatePicker _deadline = new() { SelectedDate = DateTime.Today.AddDays(30) },
         _from = new() { SelectedDate = DateTime.Today.AddDays(-30) }, _through = new() { SelectedDate = DateTime.Today };
-    private readonly TextBlock _cartTotal = new() { FontSize = 19, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 12, 0, 8) };
+    private readonly TextBlock _cartTotal = new() { FontSize = 15, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0) };
+    private readonly TextBlock _saleStock = new() { Margin = new Thickness(0, 2, 0, 6), Foreground = new SolidColorBrush(Color.FromRgb(55, 87, 108)), TextWrapping = TextWrapping.Wrap };
+    private readonly TextBlock _paymentSummary = new() { Margin = new Thickness(0, 6, 0, 8), FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap };
+    private readonly TextBlock _cashShiftBanner = new() { Margin = new Thickness(0, 0, 0, 10), FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap };
+    private readonly Border _salesShiftBanner = new() { Background = new SolidColorBrush(Color.FromRgb(254, 243, 199)), BorderBrush = new SolidColorBrush(Color.FromRgb(245, 158, 11)), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(6), Padding = new Thickness(12), Margin = new Thickness(0, 0, 0, 12) };
     private readonly StackPanel _openingGroup = new(), _cashMovementGroup = new(), _cashCloseGroup = new();
     private UiOperationsSnapshot? _snapshot;
+    private UiSaleEstimate? _lastEstimate;
     private string _lastSessionKey = "";
+    private Button? _applyLineDiscount, _exactCash, _quickCopyTicket, _openPrinterTab, _goToSalesFromCash;
+    private readonly InventoryWorkspaceControl _inventoryWorkspace;
+    private readonly CustomerWorkspaceControl _customerWorkspace;
+    private readonly ReportingWorkspaceControl _reportingWorkspace;
+    private readonly PrinterWorkspaceControl _printerWorkspace;
+    private readonly ShiftApprovalControl _shiftApprovalWorkspace;
 
     public OperationsControl(IOperationsUiAdapter adapter, Func<Action, Action?, string?, Task<bool>> run, ScannerPreferencesStore? scannerPreferences = null)
     {
@@ -75,12 +86,25 @@ public sealed class OperationsControl : UserControl
         Background = new SolidColorBrush(Color.FromRgb(248, 250, 252));
         Foreground = new SolidColorBrush(Color.FromRgb(24, 48, 68));
         var surface = new DockPanel();
-        var header = new StackPanel { Margin = new Thickness(0, 0, 0, 12) };
-        header.Children.Add(_summary);
-        header.Children.Add(Buttons(ActionButton("Actualizar · F5", RefreshAsync, true)));
+        var header = new StackPanel { Margin = new Thickness(0, 0, 0, 8) };
+        var topBar = new DockPanel { LastChildFill = true };
+        var refreshButton = ActionButton("Actualizar · F5", RefreshAsync, true);
+        refreshButton.Margin = new Thickness(12, 0, 0, 0); refreshButton.Padding = new Thickness(14, 7, 14, 7);
+        DockPanel.SetDock(refreshButton, Dock.Right);
+        _summary.VerticalAlignment = VerticalAlignment.Center;
+        topBar.Children.Add(refreshButton);
+        topBar.Children.Add(_summary);
+        header.Children.Add(topBar);
+        _result.Margin = new Thickness(0, 6, 0, 0);
         header.Children.Add(_result);
         DockPanel.SetDock(header, Dock.Top); surface.Children.Add(header); surface.Children.Add(_tabs); Content = surface;
-        BuildInventory(); BuildPurchases(); BuildSales(); BuildCash(); BuildReturns(); BuildCustomers(); BuildReports(); BuildOperations();
+        BuildSales(); BuildCash(); BuildReturns(); BuildCustomers(); BuildInventory(); BuildPurchases(); BuildReports(); BuildOperations();
+        _inventoryWorkspace = new(adapter, RunWorkspaceAsync); _customerWorkspace = new(adapter, RunWorkspaceAsync); _reportingWorkspace = new(adapter, RunWorkspaceAsync);
+        AddWorkspace("inventory-management", "Compras y stock", _inventoryWorkspace);
+        AddWorkspace("customer-management", "Gestión de clientes", _customerWorkspace);
+        AddWorkspace("reporting-management", "Reportes detallados", _reportingWorkspace);
+        _printerWorkspace = new(adapter, RunWorkspaceAsync); AddWorkspace("printer-management", "Impresión y cajón", _printerWorkspace);
+        _shiftApprovalWorkspace = new(adapter, RunWorkspaceAsync); AddWorkspace("shift-approval", "Aprobación de cierres", _shiftApprovalWorkspace);
         _scanMode.Checked += (_, _) => ProtectAmounts();
         _scanMode.Unchecked += (_, _) => ProtectAmounts();
         ProtectAmounts();
@@ -92,7 +116,12 @@ public sealed class OperationsControl : UserControl
             await Guard(() => CompleteScannerInputAsync(e.Key));
         };
         _scan.TextChanged += (_, _) => FilterSaleVariants();
+        _saleVariant.SelectionChanged += (_, _) => UpdateSaleVariantAvailability();
+        _saleLocation.SelectionChanged += (_, _) => UpdateSaleVariantAvailability();
         _discount.TextChanged += (_, _) => UpdateCart();
+        _globalPercent.TextChanged += (_, _) => UpdateCart();
+        foreach (var amountInput in new[] { _cash, _card, _bank, _giftAmount }) amountInput.TextChanged += (_, _) => UpdatePaymentSummary();
+        _cartGrid.SelectionChanged += (_, _) => LoadLineDiscount();
         PreviewKeyDown += async (_, e) =>
         {
             if (e.Key == Key.F5) { e.Handled = true; await Guard(RefreshAsync); }
@@ -119,7 +148,8 @@ public sealed class OperationsControl : UserControl
         if (_lastSessionKey.Length > 0 && !_lastSessionKey.Equals(next.SessionKey, StringComparison.Ordinal))
         {
             ClearCart(); _operations.Clear(); _result.Text = "";
-            foreach (var input in new[] { _customerName, _customerContact, _cashReason, _closeReason, _returnReason, _drawerReason }) input.Clear();
+            _inventoryWorkspace.Reset(); _customerWorkspace.Reset(); _reportingWorkspace.Reset(); _printerWorkspace.Reset(); _shiftApprovalWorkspace.Reset();
+            foreach (var input in new[] { _customerName, _customerContact, _cashReason, _closeReason, _returnReason, _refundReference, _drawerReason }) input.Clear();
         }
         _lastSessionKey = next.SessionKey;
         _summary.Text = $"{next.Currency} · {next.Scale} decimales · {next.ShiftSummary}";
@@ -140,13 +170,23 @@ public sealed class OperationsControl : UserControl
         ShowPage("sales", next.Permissions.Sell); ShowPage("cash", next.Permissions.Sell || next.Permissions.CashClose || next.Permissions.CashMove);
         ShowPage("returns", next.Permissions.Returns); ShowPage("customers", next.Permissions.Customers);
         ShowPage("reports", next.Permissions.Reports); ShowPage("operations", next.Permissions.Operations);
+        ShowPage("inventory-management", next.Permissions.Inventory); ShowPage("customer-management", next.Permissions.Customers); ShowPage("reporting-management", next.Permissions.Reports);
+        ShowPage("printer-management", next.Permissions.Peripherals);
+        ShowPage("shift-approval", next.Permissions.CashMove && next.Permissions.CashClose);
+        _inventoryWorkspace.Refresh(next); _customerWorkspace.Refresh(next); _reportingWorkspace.Refresh(next); _printerWorkspace.Refresh(next); _shiftApprovalWorkspace.Refresh(next);
+        _salesShiftBanner.Visibility = next.Permissions.Sell && !next.HasOpenShift ? Visibility.Visible : Visibility.Collapsed;
+        _cashShiftBanner.Text = next.ShiftSummary;
         _openingGroup.Visibility = next.Permissions.Sell ? Visibility.Visible : Visibility.Collapsed;
         _cashMovementGroup.Visibility = next.Permissions.CashMove ? Visibility.Visible : Visibility.Collapsed;
         _cashCloseGroup.Visibility = next.Permissions.CashClose ? Visibility.Visible : Visibility.Collapsed;
-        _discount.IsEnabled = next.Permissions.Discounts;
+        _discount.IsEnabled = _globalPercent.IsEnabled = _lineDiscount.IsEnabled = _linePercent.IsEnabled = next.Permissions.Discounts;
+        if (_applyLineDiscount is not null) _applyLineDiscount.IsEnabled = next.Permissions.Discounts;
+        if (_quickCopyTicket is not null) _quickCopyTicket.Visibility = next.Permissions.Peripherals ? Visibility.Visible : Visibility.Collapsed;
+        if (_openPrinterTab is not null) _openPrinterTab.Visibility = next.Permissions.Peripherals ? Visibility.Visible : Visibility.Collapsed;
+        if (_goToSalesFromCash is not null) _goToSalesFromCash.Visibility = next.Permissions.Sell ? Visibility.Visible : Visibility.Collapsed;
         if (_tabs.SelectedItem is not TabItem selected || selected.Visibility != Visibility.Visible)
             _tabs.SelectedItem = _pages.Values.FirstOrDefault(page => page.Visibility == Visibility.Visible);
-        FilterSaleVariants(); UpdateCart();
+        FilterSaleVariants(); UpdateSaleVariantAvailability(); UpdateCart();
     }
 
     /// <summary>Selecciona una vista operativa disponible, también utilizada por las capturas de aceptación.</summary>
@@ -155,6 +195,14 @@ public sealed class OperationsControl : UserControl
         if (!_pages.TryGetValue(key, out var page) || page.Visibility != Visibility.Visible)
             throw Invalid("La vista solicitada no está disponible para esta sesión.");
         _tabs.SelectedItem = page;
+    }
+
+    /// <summary>Activa el modo lector y enfoca la entrada de código en la pestaña de ventas.</summary>
+    public void FocusSalesInput()
+    {
+        if (_pages["sales"].Visibility != Visibility.Visible) return;
+        _scanMode.IsChecked = true;
+        _scan.Focus();
     }
 
     /// <summary>Comprueba el lector y los borradores sin confirmar ventas ni producir movimientos.</summary>
@@ -205,6 +253,54 @@ public sealed class OperationsControl : UserControl
         _scanMode.IsChecked = true; return created[0];
     }
 
+    /// <summary>Comprueba descuentos, suspensión y reembolso manual con un solo cobro real en una base de ensayo y turno abierto.</summary>
+    internal async Task<IReadOnlyList<string>> RunDiscountsSmokeAsync(Guid variantId, Guid locationId)
+    {
+        var checks = new List<string>();
+        void Check(bool valid, string message) { if (!valid) throw new InvalidOperationException(message); checks.Add(message); }
+        Refresh(); SelectPage("sales"); ClearCart(); _scanMode.IsChecked = false;
+        var variant = _snapshot!.Variants.Single(item => item.Id == variantId);
+        var previousSales = _snapshot.Sales.Select(item => item.Id).ToHashSet();
+        var previousStock = _snapshot.Inventory.Single(item => item.VariantId == variantId && item.LocationId == locationId).Salable;
+        _saleLocation.SelectedValue = locationId; AddCart(variant, 2); _cartGrid.SelectedItem = _cart[0];
+        await AdjustSelectedCartAsync(1); Check(_cart.Single().Quantity == 3, "Botón +1 incrementa cantidad de línea en el carrito");
+        await AdjustSelectedCartAsync(-1); Check(_cart.Single().Quantity == 2, "Botón −1 reduce cantidad de línea en el carrito");
+        async Task SuspendRecover(string description)
+        {
+            var previousCarts = _suspended.Items.OfType<UiSuspendedCart>().Select(item => item.Id).ToHashSet();
+            await SuspendAsync();
+            Check(_cart.Count == 0 && _snapshot!.Sales.Count == previousSales.Count, "Carrito con descuentos " + description + " suspendido sin cobro");
+            var suspended = _suspended.Items.OfType<UiSuspendedCart>().Single(item => !previousCarts.Contains(item.Id));
+            _suspended.SelectedValue = suspended.Id; await RecoverAsync();
+        }
+        _lineDiscount.Text = "1"; _linePercent.Text = "0"; await ApplyLineDiscountAsync();
+        _discount.Text = "1"; _globalPercent.Text = "0"; await SuspendRecover("fijos");
+        Check(_cart.Single().Discount == 1m && _cart[0].DiscountBasisPoints == 0 && Amount(_discount, "descuento") == 1m && BasisPoints(_globalPercent, "porcentaje") == 0,
+            "Recuperación conserva descuentos fijos de línea y global");
+        _cartGrid.SelectedItem = _cart[0]; _lineDiscount.Text = "0"; _linePercent.Text = "5"; await ApplyLineDiscountAsync();
+        _discount.Text = "0"; _globalPercent.Text = "5"; await SuspendRecover("porcentuales");
+        Check(_cart.Single().Discount == 0m && _cart[0].DiscountBasisPoints == 500 && Amount(_discount, "descuento") == 0m && BasisPoints(_globalPercent, "porcentaje") == 500,
+            "Recuperación conserva descuentos porcentuales de línea y global");
+        UiSaleEstimate? estimate = null; var request = CurrentSaleRequest();
+        await _run(() => estimate = _adapter.QuoteSale(request), null, null);
+        Check(estimate is not null && estimate.Discount > 0 && estimate.Total < variant.Price * 2, "Cotización aplica descuentos de línea y global");
+        _lastEstimate = estimate; UpdatePaymentSummary();
+        await FillExactCashAsync();
+        Check(Amount(_cash, "efectivo") == estimate!.Total && _paymentSummary.Text.Contains("Cambio estimado"), "Efectivo exacto calcula saldo pendiente y muestra cambio estimado");
+        _cash.Text = "0"; _card.Text = estimate!.Total.ToString(CultureInfo.InvariantCulture); _paymentReference.Text = "DEMO-COBRO-DESCUENTOS";
+        await CheckoutAsync();
+        var created = _snapshot!.Sales.Where(item => !previousSales.Contains(item.Id)).ToArray();
+        Check(created.Length == 1 && _cart.Count == 0 && _snapshot.Inventory.Single(item => item.VariantId == variantId && item.LocationId == locationId).Salable == previousStock - 2,
+            "Descuentos confirmados en un único ticket y dos salidas de stock");
+        _returnSale.SelectedValue = created[0].Id; _returnVariant.SelectedValue = variantId; _returnLocation.SelectedValue = locationId;
+        _returnQuantity.Text = "1"; _returnSalable.IsChecked = true; _refundMethod.SelectedItem = "Tarjeta manual";
+        _returnReason.Text = "Devolución parcial de ensayo con descuentos"; _refundReference.Text = "DEMO-REVERSO-DESCUENTOS";
+        await ReturnAsync();
+        Check(_returnReason.Text.Length == 0 && _snapshot!.Inventory.Single(item => item.VariantId == variantId && item.LocationId == locationId).Salable == previousStock - 1,
+            "Reembolso de tarjeta desde formulario conserva referencia y devuelve una unidad");
+        _scanMode.IsChecked = true; return checks;
+    }
+
     private void BuildInventory()
     {
         var page = Page("inventory", "Inventario");
@@ -235,28 +331,152 @@ public sealed class OperationsControl : UserControl
     private void BuildSales()
     {
         var page = Page("sales", "Ventas");
-        Note(page, "F2 lleva al lector; F8 confirma el cobro. Escanea un código con el sufijo elegido para agregar una unidad. Repetir el código incrementa la cantidad. El cobro revalida precio y existencias.");
-        page.Children.Add(Field("Código del lector o búsqueda por SKU / prenda", _scan));
-        var scannerOptions = new WrapPanel();
-        scannerOptions.Children.Add(new TextBlock { Text = "Sufijo del lector", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0) });
-        scannerOptions.Children.Add(_scannerSuffix); scannerOptions.Children.Add(_scanMode); page.Children.Add(scannerOptions);
-        page.Children.Add(Fields(("Variante", _saleVariant), ("Cantidad", _saleQuantity), ("Ubicación de venta", _saleLocation)));
-        page.Children.Add(Buttons(ActionButton("Agregar al carrito", AddSelectedAsync), ActionButton("Quitar línea seleccionada", RemoveCartAsync, true), ActionButton("Vaciar carrito", EmptyCartAsync, true)));
-        page.Children.Add(Fields(("Carrito suspendido", _suspended)));
-        page.Children.Add(Buttons(ActionButton("Suspender este carrito", SuspendAsync, true), ActionButton("Recuperar seleccionado", RecoverAsync, true)));
-        page.Children.Add(_cartGrid); page.Children.Add(_cartTotal);
-        page.Children.Add(Fields(("Descuento global, importe", _discount), ("Cliente", _saleCustomer)));
-        Section(page, "Pago manual / mixto");
-        page.Children.Add(Fields(("Efectivo recibido", _cash), ("Tarjeta, importe aplicado", _card), ("Transferencia, importe aplicado", _bank)));
-        page.Children.Add(Field("Referencia del terminal / transferencia", _paymentReference));
-        page.Children.Add(Fields(("Código regalo / saldo", _giftCode), ("Importe de regalo a aplicar", _giftAmount)));
-        page.Children.Add(Buttons(ActionButton("Recalcular total con promociones e impuestos", EstimateAsync, true), ActionButton("Confirmar y cobrar venta", CheckoutAsync)));
-        Section(page, "Tickets confirmados"); page.Children.Add(_sales);
+        var shiftBox = new StackPanel();
+        shiftBox.Children.Add(new TextBlock { Text = "La caja está cerrada. Abre un turno con el fondo inicial para comenzar a cobrar:", FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 6) });
+        shiftBox.Children.Add(Fields(("Fondo inicial", _salesOpeningFund)));
+        shiftBox.Children.Add(Buttons(ActionButton("Abrir turno de caja ahora", OpenShiftFromSalesAsync), ActionButton("Ir a pestaña Caja", () => { SelectPage("cash"); return Task.CompletedTask; }, true)));
+        _salesShiftBanner.Child = shiftBox;
+        page.Children.Add(_salesShiftBanner);
+
+        var left = new StackPanel();
+        _scan.MinWidth = 0; _scan.HorizontalAlignment = HorizontalAlignment.Stretch;
+        left.Children.Add(CompactField("Código del lector o búsqueda (F2 lector · F8 cobrar)", _scan));
+        var scannerOptions = new DockPanel { Margin = new Thickness(0, 2, 0, 2) };
+        _scanMode.Content = "Modo lector (protege importes; desmarca para editar pagos)";
+        _scanMode.Margin = new Thickness(0); _scanMode.VerticalAlignment = VerticalAlignment.Center;
+        scannerOptions.Children.Add(_scanMode);
+        left.Children.Add(scannerOptions);
+
+        _saleVariant.MinWidth = 0; _saleVariant.HorizontalAlignment = HorizontalAlignment.Stretch;
+        _saleLocation.MinWidth = 0; _saleLocation.HorizontalAlignment = HorizontalAlignment.Stretch;
+        var variantRow = new System.Windows.Controls.Grid();
+        variantRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(2.2, GridUnitType.Star) });
+        variantRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(8) });
+        variantRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(68) });
+        variantRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(8) });
+        variantRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.2, GridUnitType.Star) });
+        var vf = CompactField("Variante", _saleVariant); var qf = CompactField("Cant.", _saleQuantity); var lf = CompactField("Ubicación", _saleLocation);
+        System.Windows.Controls.Grid.SetColumn(vf, 0); System.Windows.Controls.Grid.SetColumn(qf, 2); System.Windows.Controls.Grid.SetColumn(lf, 4);
+        variantRow.Children.Add(vf); variantRow.Children.Add(qf); variantRow.Children.Add(lf);
+        left.Children.Add(variantRow);
+        left.Children.Add(_saleStock);
+
+        var cartButtons = Buttons(
+            CompactBtn(ActionButton("Agregar al carrito", AddSelectedAsync)),
+            CompactBtn(ActionButton("+1", () => AdjustSelectedCartAsync(1), true)),
+            CompactBtn(ActionButton("−1", () => AdjustSelectedCartAsync(-1), true)),
+            CompactBtn(ActionButton("Quitar", RemoveCartAsync, true)),
+            CompactBtn(ActionButton("Vaciar", EmptyCartAsync, true)));
+        left.Children.Add(cartButtons);
+        _cartGrid.MinHeight = 155; _cartGrid.MaxHeight = 230;
+        left.Children.Add(_cartGrid);
+
+        _suspended.MinWidth = 0; _suspended.HorizontalAlignment = HorizontalAlignment.Stretch;
+        var suspendRow = new System.Windows.Controls.Grid { Margin = new Thickness(0, 2, 0, 2) };
+        suspendRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        suspendRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(8) });
+        suspendRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        suspendRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(6) });
+        suspendRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        var suspendBtn = CompactBtn(ActionButton("Suspender", SuspendAsync, true)); suspendBtn.VerticalAlignment = VerticalAlignment.Bottom; suspendBtn.Margin = new Thickness(0, 0, 0, 2);
+        var recoverBtn = CompactBtn(ActionButton("Recuperar", RecoverAsync, true)); recoverBtn.VerticalAlignment = VerticalAlignment.Bottom; recoverBtn.Margin = new Thickness(0, 0, 0, 2);
+        var sf = CompactField("Carrito suspendido", _suspended);
+        System.Windows.Controls.Grid.SetColumn(sf, 0); System.Windows.Controls.Grid.SetColumn(suspendBtn, 2); System.Windows.Controls.Grid.SetColumn(recoverBtn, 4);
+        suspendRow.Children.Add(sf); suspendRow.Children.Add(suspendBtn); suspendRow.Children.Add(recoverBtn);
+        left.Children.Add(suspendRow);
+
+        var ticketsHeader = new DockPanel { Margin = new Thickness(0, 6, 0, 2) };
+        _quickCopyTicket = CompactBtn(ActionButton("Imprimir copia", QuickCopyTicketAsync, true));
+        _openPrinterTab = CompactBtn(ActionButton("Impresión y cajón", () => { SelectPage("printer-management"); return Task.CompletedTask; }, true));
+        _quickCopyTicket.Margin = new Thickness(8, 0, 0, 0); _openPrinterTab.Margin = new Thickness(6, 0, 0, 0);
+        DockPanel.SetDock(_openPrinterTab, Dock.Right); DockPanel.SetDock(_quickCopyTicket, Dock.Right);
+        ticketsHeader.Children.Add(_openPrinterTab); ticketsHeader.Children.Add(_quickCopyTicket);
+        ticketsHeader.Children.Add(new TextBlock { Text = "Tickets confirmados", FontWeight = FontWeights.SemiBold, FontSize = 14, VerticalAlignment = VerticalAlignment.Center });
+        left.Children.Add(ticketsHeader);
+        _sales.MinHeight = 95; _sales.MaxHeight = 145;
+        left.Children.Add(_sales);
+
+        var checkoutBody = new StackPanel();
+        var totalBox = new Border
+        {
+            Background = new SolidColorBrush(Color.FromRgb(230, 242, 242)),
+            BorderBrush = new SolidColorBrush(Color.FromRgb(180, 218, 218)),
+            BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(6),
+            Padding = new Thickness(10, 8, 10, 8),
+            Margin = new Thickness(0, 0, 0, 6),
+            Child = _cartTotal
+        };
+        checkoutBody.Children.Add(totalBox);
+        _saleCustomer.MinWidth = 0; _saleCustomer.HorizontalAlignment = HorizontalAlignment.Stretch;
+        checkoutBody.Children.Add(CompactField("Cliente", _saleCustomer));
+        checkoutBody.Children.Add(TwoCols(CompactField("Desc. línea ($)", _lineDiscount), CompactField("Desc. línea (%)", _linePercent)));
+        _applyLineDiscount = CompactBtn(ActionButton("Aplicar descuento a línea seleccionada", ApplyLineDiscountAsync, true));
+        _applyLineDiscount.HorizontalAlignment = HorizontalAlignment.Stretch;
+        _applyLineDiscount.Margin = new Thickness(0, 4, 0, 4);
+        checkoutBody.Children.Add(_applyLineDiscount);
+        checkoutBody.Children.Add(TwoCols(CompactField("Desc. global ($)", _discount), CompactField("Desc. global (%)", _globalPercent)));
+        var cobroTitle = new TextBlock { Text = "Cobro / Pagos mixtos", FontWeight = FontWeights.SemiBold, FontSize = 14, Margin = new Thickness(0, 6, 0, 2) };
+        checkoutBody.Children.Add(cobroTitle);
+        checkoutBody.Children.Add(TwoCols(CompactField("Efectivo recibido", _cash), CompactField("Tarjeta (manual)", _card)));
+        checkoutBody.Children.Add(TwoCols(CompactField("Transferencia", _bank), CompactField("Referencia terminal/transf.", _paymentReference)));
+        checkoutBody.Children.Add(TwoCols(CompactField("Código regalo / saldo", _giftCode), CompactField("Importe regalo", _giftAmount)));
+        _paymentSummary.Margin = new Thickness(0, 4, 0, 6);
+        checkoutBody.Children.Add(_paymentSummary);
+        var estimateButton = CompactBtn(ActionButton("Recalcular total", EstimateAsync, true));
+        estimateButton.HorizontalAlignment = HorizontalAlignment.Stretch; estimateButton.Margin = new Thickness(0, 2, 0, 6);
+        _exactCash = CompactBtn(ActionButton("Efectivo exacto", FillExactCashAsync, true));
+        _exactCash.HorizontalAlignment = HorizontalAlignment.Stretch; _exactCash.Margin = new Thickness(0, 2, 0, 6);
+        checkoutBody.Children.Add(TwoCols(estimateButton, _exactCash));
+        var checkoutButton = ActionButton("Confirmar y cobrar · F8", CheckoutAsync);
+        checkoutButton.HorizontalAlignment = HorizontalAlignment.Stretch;
+        checkoutButton.Padding = new Thickness(14, 10, 14, 10);
+        checkoutButton.FontSize = 15;
+        checkoutButton.Margin = new Thickness(0, 2, 0, 0);
+        checkoutBody.Children.Add(checkoutButton);
+
+        var rightCard = new Border
+        {
+            Background = Brushes.White,
+            BorderBrush = new SolidColorBrush(Color.FromRgb(223, 230, 239)),
+            BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(8),
+            Padding = new Thickness(12),
+            VerticalAlignment = VerticalAlignment.Top,
+            Child = checkoutBody
+        };
+
+        var salesLayout = new System.Windows.Controls.Grid();
+        var wideLeft = new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) };
+        var wideGap = new ColumnDefinition { Width = new GridLength(14) };
+        var wideRight = new ColumnDefinition { Width = new GridLength(345) };
+        salesLayout.ColumnDefinitions.Add(wideLeft);
+        salesLayout.ColumnDefinitions.Add(wideGap);
+        salesLayout.ColumnDefinitions.Add(wideRight);
+        salesLayout.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        salesLayout.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        System.Windows.Controls.Grid.SetColumn(left, 0); System.Windows.Controls.Grid.SetRow(left, 0);
+        System.Windows.Controls.Grid.SetColumn(rightCard, 2); System.Windows.Controls.Grid.SetRow(rightCard, 0);
+        salesLayout.Children.Add(left);
+        salesLayout.Children.Add(rightCard);
+        salesLayout.SizeChanged += (_, _) =>
+        {
+            var twoColumn = salesLayout.ActualWidth >= 820;
+            wideGap.Width = twoColumn ? new GridLength(14) : new GridLength(0);
+            wideRight.Width = twoColumn ? new GridLength(345) : new GridLength(0);
+            System.Windows.Controls.Grid.SetColumn(rightCard, twoColumn ? 2 : 0);
+            System.Windows.Controls.Grid.SetRow(rightCard, twoColumn ? 0 : 1);
+            rightCard.Margin = twoColumn ? new Thickness(0) : new Thickness(0, 12, 0, 0);
+        };
+        page.Children.Add(salesLayout);
     }
 
     private void BuildCash()
     {
         var page = Page("cash", "Caja");
+        page.Children.Add(_cashShiftBanner);
+        _goToSalesFromCash = ActionButton("Ir a Ventas (POS)", () => { SelectPage("sales"); FocusSalesInput(); return Task.CompletedTask; }, true);
+        page.Children.Add(Buttons(_goToSalesFromCash));
         Note(page, "Abre un turno antes de cobrar. Los movimientos usan importe con signo: retiro negativo; ingreso positivo. El conteo permanece ciego hasta confirmar el cierre.");
         _openingGroup.Children.Add(Field("Fondo inicial", _openingFund));
         _openingGroup.Children.Add(Buttons(ActionButton("Abrir turno de caja", OpenShiftAsync)));
@@ -276,6 +496,8 @@ public sealed class OperationsControl : UserControl
         _refundMethod.ItemsSource = new[] { "Efectivo", "Saldo a favor", "Tarjeta manual", "Transferencia" }; _refundMethod.SelectedIndex = 0;
         page.Children.Add(Fields(("Ticket original", _returnSale), ("Variante devuelta", _returnVariant), ("Cantidad", _returnQuantity)));
         page.Children.Add(Fields(("Ubicación de devolución", _returnLocation), ("Medio de reembolso", _refundMethod)));
+        page.Children.Add(Field("Referencia de reversión de tarjeta / transferencia de reembolso", _refundReference));
+        Note(page, "Para tarjeta o transferencia, realiza la reversión en el proveedor y registra su comprobante. Este registro manual no envía dinero al banco.");
         page.Children.Add(_returnSalable); page.Children.Add(Field("Motivo de devolución", _returnReason));
         page.Children.Add(Buttons(ActionButton("Confirmar devolución y reembolso", ReturnAsync)));
     }
@@ -392,11 +614,11 @@ public sealed class OperationsControl : UserControl
         }
         finally { _scannerSuffix.IsEnabled = true; }
     }
-    private void AddCart(UiVariant variant, int quantity)
+    private void AddCart(UiVariant variant, int quantity, decimal discount = 0, int discountBasisPoints = 0)
     {
         var existing = _cart.FindIndex(line => line.VariantId == variant.Id);
         if (existing >= 0) _cart[existing] = _cart[existing] with { Quantity = checked(_cart[existing].Quantity + quantity) };
-        else _cart.Add(new CartRow(variant.Id, variant.Sku, variant.Name, quantity, variant.Price));
+        else _cart.Add(new CartRow(variant.Id, variant.Sku, variant.Name, quantity, variant.Price, discount, discountBasisPoints));
         UpdateCart();
     }
     private Task RemoveCartAsync()
@@ -404,25 +626,96 @@ public sealed class OperationsControl : UserControl
         if (_cartGrid.SelectedItem is CartRow selected) _cart.RemoveAll(line => line.VariantId == selected.VariantId);
         UpdateCart(); return Task.CompletedTask;
     }
+    private Task AdjustSelectedCartAsync(int delta)
+    {
+        var selected = _cartGrid.SelectedItem as CartRow ?? throw Invalid("Selecciona una línea del carrito para ajustar su cantidad.");
+        var index = _cart.FindIndex(line => line.VariantId == selected.VariantId);
+        var nextQuantity = checked(_cart[index].Quantity + delta);
+        if (nextQuantity <= 0) _cart.RemoveAt(index);
+        else _cart[index] = _cart[index] with { Quantity = nextQuantity };
+        UpdateCart();
+        if (nextQuantity > 0) _cartGrid.SelectedItem = _cart[index];
+        return Task.CompletedTask;
+    }
+    private void LoadLineDiscount()
+    {
+        if (_cartGrid.SelectedItem is not CartRow line) return;
+        _lineDiscount.Text = line.Discount.ToString(CultureInfo.InvariantCulture);
+        _linePercent.Text = line.DiscountPercent.ToString(CultureInfo.InvariantCulture);
+    }
+    private Task ApplyLineDiscountAsync()
+    {
+        if (_snapshot?.Permissions.Discounts != true) throw Invalid("No tienes permiso para aplicar descuentos.");
+        var line = _cartGrid.SelectedItem as CartRow ?? throw Invalid("Selecciona la línea del carrito que deseas descontar.");
+        var amount = Amount(_lineDiscount, "descuento de línea"); var basisPoints = BasisPoints(_linePercent, "descuento de línea");
+        if (amount > 0 && basisPoints > 0) throw Invalid("Elige descuento fijo o porcentual para esta línea; deja la otra modalidad en cero.");
+        var index = _cart.FindIndex(item => item.VariantId == line.VariantId);
+        _cart[index] = line with { Discount = amount, DiscountBasisPoints = basisPoints }; UpdateCart(); return Task.CompletedTask;
+    }
     private Task EmptyCartAsync() { ClearCart(); return Task.CompletedTask; }
     private void ClearCart()
     {
-        _cart.Clear(); _discount.Text = "0"; _cash.Text = _card.Text = _bank.Text = _giftAmount.Text = "0";
+        _cart.Clear(); _lastEstimate = null; _discount.Text = _globalPercent.Text = _lineDiscount.Text = _linePercent.Text = "0"; _cash.Text = _card.Text = _bank.Text = _giftAmount.Text = "0";
         _paymentReference.Clear(); _giftCode.Clear(); _operations.Remove("sale"); UpdateCart();
     }
     private void UpdateCart()
     {
+        _lastEstimate = null;
+        var selected = (_cartGrid.SelectedItem as CartRow)?.VariantId;
         _cartGrid.ItemsSource = _cart.ToList();
+        if (selected is Guid variantId) _cartGrid.SelectedItem = _cart.FirstOrDefault(line => line.VariantId == variantId);
         var subtotal = _cart.Sum(line => line.Subtotal);
-        var discount = TryAmount(_discount.Text, out var parsed) ? parsed : 0m;
         var scale = _snapshot?.Scale ?? 2; var currency = _snapshot?.Currency ?? "";
         _cartTotal.Text = $"{_cart.Sum(line => line.Quantity)} prendas · Subtotal {subtotal.ToString($"F{scale}", CultureInfo.InvariantCulture)} {currency} · " +
-            $"Estimado tras descuento {(subtotal - discount).ToString($"F{scale}", CultureInfo.InvariantCulture)}";
+            "Pulsa Recalcular para aplicar descuentos, promociones e impuestos.";
+        UpdatePaymentSummary();
+    }
+    private void UpdateSaleVariantAvailability()
+    {
+        if (_snapshot is null || _saleVariant.SelectedItem is not UiVariant variant || _saleLocation.SelectedItem is not UiLocation location)
+        {
+            _saleStock.Text = ""; return;
+        }
+        var row = _snapshot.Inventory.FirstOrDefault(entry => entry.VariantId == variant.Id && entry.LocationId == location.Id);
+        var available = row?.Available ?? 0;
+        var reserved = row?.Reserved ?? 0;
+        _saleStock.Text = $"Disponible en {location.Name}: {available} u." + (reserved > 0 ? $" (Reservado en apartados: {reserved} u.)" : "") + $" · Precio {Money(variant.Price)}";
+    }
+    private void UpdatePaymentSummary()
+    {
+        if (_cart.Count == 0) { _paymentSummary.Text = ""; return; }
+        var target = _lastEstimate?.Total ?? _cart.Sum(line => line.Subtotal);
+        var cash = TryAmount(_cash.Text, out var c) && c >= 0 ? c : 0m;
+        var card = TryAmount(_card.Text, out var k) && k >= 0 ? k : 0m;
+        var bank = TryAmount(_bank.Text, out var b) && b >= 0 ? b : 0m;
+        var gift = TryAmount(_giftAmount.Text, out var g) && g >= 0 ? g : 0m;
+        var paid = cash + card + bank + gift;
+        var nonCash = card + bank + gift;
+        var diff = paid - target;
+        var balanceLabel = nonCash > target ? $"Exceso sin efectivo: {Money(nonCash - target)}" : diff >= 0 ? $"Cambio estimado: {Money(diff)}" : $"Faltante por cubrir: {Money(-diff)}";
+        _paymentSummary.Text = $"{(_lastEstimate is null ? "Subtotal base" : "Total cotizado")}: {Money(target)} · Pagos ingresados: {Money(paid)} · {balanceLabel}";
+    }
+    private Task FillExactCashAsync()
+    {
+        if (_scanMode.IsChecked == true) throw Invalid("Desmarca el modo lector para ajustar importes de pago.");
+        if (_cart.Count == 0) throw Invalid("Agrega al menos una prenda al carrito.");
+        var target = _lastEstimate?.Total ?? _cart.Sum(line => line.Subtotal);
+        var nonCash = Amount(_card, "tarjeta") + Amount(_bank, "transferencia") + Amount(_giftAmount, "importe de regalo");
+        var remaining = Math.Max(0m, target - nonCash);
+        _cash.Text = remaining.ToString($"F{_snapshot?.Scale ?? 2}", CultureInfo.InvariantCulture);
+        return Task.CompletedTask;
+    }
+    private Task QuickCopyTicketAsync()
+    {
+        var sale = _sales.SelectedItem as UiSaleRow ?? _snapshot?.Sales.FirstOrDefault() ?? throw Invalid("No hay tickets confirmados para imprimir.");
+        return Mutate("sale-quick-copy", sale.Id, id => _adapter.PrintTicket(id, sale.Id, true), null, $"Copia solicitada para {sale.Ticket}. Revisa Impresión y cajón.");
     }
     private void ProtectAmounts()
     {
-        foreach (var input in new[] { _cash, _card, _bank, _discount, _giftAmount, _saleQuantity }) input.IsReadOnly = _scanMode.IsChecked == true;
-        if (_scanMode.IsChecked == true) _scan.Focus();
+        var locked = _scanMode.IsChecked == true;
+        foreach (var input in new[] { _cash, _card, _bank, _discount, _globalPercent, _lineDiscount, _linePercent, _giftAmount, _saleQuantity }) input.IsReadOnly = locked;
+        if (_exactCash is not null) _exactCash.IsEnabled = !locked;
+        if (locked) _scan.Focus();
     }
     private void FilterSaleVariants()
     {
@@ -448,19 +741,21 @@ public sealed class OperationsControl : UserControl
     {
         if (_cart.Count == 0) throw Invalid("Agrega al menos una prenda al carrito.");
         var customer = _saleCustomer.SelectedValue is Guid value && value != Guid.Empty ? value : (Guid?)null;
-        return new(Guid.Empty, Selected(_saleLocation, "ubicación"), _cart.Select(row => new UiSaleLine(row.VariantId, row.Quantity)).ToArray(),
-            Amount(_discount, "descuento"), Amount(_cash, "efectivo"), Amount(_card, "tarjeta"), Amount(_bank, "transferencia"), _paymentReference.Text.Trim(), customer,
-            _giftCode.Text.Trim(), Amount(_giftAmount, "importe de regalo"));
+        var discount = Amount(_discount, "descuento"); var globalBasisPoints = BasisPoints(_globalPercent, "descuento global");
+        if (discount > 0 && globalBasisPoints > 0) throw Invalid("Elige descuento global fijo o porcentual; deja la otra modalidad en cero.");
+        return new(Guid.Empty, Selected(_saleLocation, "ubicación"), _cart.Select(row => new UiSaleLine(row.VariantId, row.Quantity, row.Discount, row.DiscountBasisPoints)).ToArray(),
+            discount, Amount(_cash, "efectivo"), Amount(_card, "tarjeta"), Amount(_bank, "transferencia"), _paymentReference.Text.Trim(), customer,
+            _giftCode.Text.Trim(), Amount(_giftAmount, "importe de regalo"), globalBasisPoints);
     }
     private Task EstimateAsync()
     {
         var request = CurrentSaleRequest(); UiSaleEstimate? estimate = null;
-        return _run(() => estimate = _adapter.QuoteSale(request), () => _cartTotal.Text = $"TOTAL {Money(estimate!.Total)} · Descuento {Money(estimate.Discount)} · Impuesto {Money(estimate.Tax)}", "Cotización actualizada. Se revalidará al confirmar.");
+        return _run(() => estimate = _adapter.QuoteSale(request), () => { _lastEstimate = estimate; _cartTotal.Text = $"TOTAL {Money(estimate!.Total)} · Descuento {Money(estimate.Discount)} · Impuesto {Money(estimate.Tax)}"; UpdatePaymentSummary(); }, "Cotización actualizada. Se revalidará al confirmar.");
     }
     private Task SuspendAsync()
     {
         var request = CurrentSaleRequest();
-        return Mutate("cart-suspend", request, id => _adapter.SuspendCart(id, request.LocationId, request.Lines, request.CustomerId), ClearCart, "Carrito suspendido sin reservar existencias.");
+        return Mutate("cart-suspend", request, id => _adapter.SuspendCart(id, request.LocationId, request.Lines, request.CustomerId, request.Discount, request.GlobalDiscountBasisPoints), ClearCart, "Carrito suspendido sin reservar existencias.");
     }
     private Task RecoverAsync()
     {
@@ -469,13 +764,19 @@ public sealed class OperationsControl : UserControl
         return Mutate("cart-recover", selected, id => cart = _adapter.RecoverCart(id, selected), () =>
         {
             _saleLocation.SelectedValue = cart!.LocationId; _saleCustomer.SelectedValue = cart.CustomerId ?? Guid.Empty;
-            foreach (var line in cart.Lines) AddCart(_snapshot!.Variants.Single(item => item.Id == line.VariantId), line.Quantity);
+            _discount.Text = cart.Discount.ToString(CultureInfo.InvariantCulture); _globalPercent.Text = (cart.GlobalDiscountBasisPoints / 100m).ToString(CultureInfo.InvariantCulture);
+            foreach (var line in cart.Lines) AddCart(_snapshot!.Variants.Single(item => item.Id == line.VariantId), line.Quantity, line.Discount, line.DiscountBasisPoints);
         }, "Carrito recuperado con precios actuales; el stock se comprobará al cobrar.");
     }
     private Task OpenShiftAsync()
     {
         var amount = Amount(_openingFund, "fondo inicial");
         return Mutate("shift-open", amount, id => _adapter.OpenShift(id, amount), null, "Turno de caja abierto.");
+    }
+    private Task OpenShiftFromSalesAsync()
+    {
+        var amount = Amount(_salesOpeningFund, "fondo inicial");
+        return Mutate("shift-open", amount, id => _adapter.OpenShift(id, amount), () => { _salesOpeningFund.Text = "0"; FocusSalesInput(); }, "Turno de caja abierto. Ya puedes cobrar.");
     }
     private Task MoveCashAsync()
     {
@@ -493,9 +794,9 @@ public sealed class OperationsControl : UserControl
     {
         var request = new UiReturnRequest(Guid.Empty, Selected(_returnSale, "ticket"), Selected(_returnVariant, "variante"),
             Selected(_returnLocation, "ubicación"), Integer(_returnQuantity, "cantidad devuelta"), _returnSalable.IsChecked == true,
-            _refundMethod.SelectedItem as string ?? "Efectivo", Required(_returnReason, "motivo"));
+            _refundMethod.SelectedItem as string ?? "Efectivo", Required(_returnReason, "motivo"), _refundReference.Text.Trim());
         return Mutate("return", request, id => _adapter.ReturnSale(request with { OperationId = id }),
-            () => { _returnQuantity.Clear(); _returnReason.Clear(); }, "Devolución confirmada.");
+            () => { _returnQuantity.Clear(); _returnReason.Clear(); _refundReference.Clear(); }, "Devolución confirmada.");
     }
     private Task CustomerAsync()
     {
@@ -568,12 +869,46 @@ public sealed class OperationsControl : UserControl
             throw Invalid($"Hay una operación pendiente: {prior.Id}. Consulta su resultado antes de cambiar los datos o iniciar otra operación.");
         if (!_operations.TryGetValue(key, out var operation) || operation.Fingerprint != fingerprint)
             _operations[key] = operation = (fingerprint, Guid.NewGuid());
-        await _run(() => action(operation.Id), () => { Refresh(); success?.Invoke(); _operations.Remove(key); }, message);
+        var committed = false; var applied = false;
+        var completed = await _run(() => { action(operation.Id); committed = true; }, () => { applied = true; success?.Invoke(); _operations.Remove(key); Refresh(); }, message);
+        if (!completed && committed)
+        {
+            if (!applied) success?.Invoke(); _operations.Remove(key);
+            _result.Text = message + " La actualización de saldos no se completó. Actualiza los datos; conserva el documento confirmado.";
+        }
     }
     private async Task Guard(Func<Task> action)
     {
         try { await action(); }
         catch (Exception exception) { await _run(() => throw exception, null, null); }
+    }
+    private Task<bool> RunWorkspaceAsync(Action action, Action? success, string? message) =>
+        _run(action, () => { Refresh(); success?.Invoke(); }, message);
+    private void AddWorkspace(string key, string title, UIElement control)
+    {
+        var tab = new TabItem { Header = title, Content = control, Padding = new Thickness(10, 8, 10, 8) };
+        _pages.Add(key, tab); _tabs.Items.Add(tab);
+    }
+    internal async Task<IReadOnlyList<string>> RunWorkspacesSmokeAsync(Guid first, Guid second, Guid origin, Guid destination, Guid customerId, Guid layawayId,
+        Guid saleId, DateOnly date, string output, Action<string> capture)
+    {
+        var checks = new List<string>();
+        SelectPage("inventory-management"); checks.AddRange(await _inventoryWorkspace.RunSmokeAsync(first, second, origin, destination)); capture("audit-inventario-multilinea.png");
+        SelectPage("customer-management"); checks.AddRange(await _customerWorkspace.RunSmokeAsync(customerId, layawayId)); capture("audit-clientes-completo.png");
+        SelectPage("reporting-management"); checks.AddRange(await _reportingWorkspace.RunSmokeAsync(first, saleId, date, output)); capture("audit-reportes-detallados.png");
+        return checks;
+    }
+    internal async Task<IReadOnlyList<string>> RunPrinterSmokeAsync(Guid saleId, Guid? closedShiftId, Action<string> capture)
+    {
+        Refresh(); SelectPage("printer-management");
+        var checks = await _printerWorkspace.RunSmokeAsync(saleId, closedShiftId);
+        capture("audit-impresion-y-cajon.png"); return checks;
+    }
+    internal async Task<IReadOnlyList<string>> RunShiftApprovalSmokeAsync(Guid shiftId, Guid countId, Action<string> capture)
+    {
+        Refresh(); SelectPage("shift-approval");
+        var checks = await _shiftApprovalWorkspace.RunSmokeAsync(shiftId, countId);
+        capture("audit-aprobacion-cierre.png"); return checks;
     }
     private Button ActionButton(string label, Func<Task> action, bool secondary = false)
     {
@@ -610,6 +945,12 @@ public sealed class OperationsControl : UserControl
     }
     private static bool TryAmount(string text, out decimal amount) => decimal.TryParse(text.Trim().Replace(',', '.'),
         NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out amount);
+    private static int BasisPoints(TextBox input, string label)
+    {
+        var percent = Amount(input, label);
+        if (percent > 100 || percent * 100 != decimal.Truncate(percent * 100)) throw Invalid($"Introduce {label} entre cero y cien, con hasta dos decimales porcentuales.");
+        return (int)(percent * 100);
+    }
     private static PosException Invalid(string message) => new("form_validation", message);
     private static TextBox Input(string text = "") => new() { Text = text, MaxLength = 240, MinWidth = 95 };
     private static ComboBox Combo() => new() { MinWidth = 140, IsTextSearchEnabled = true };
@@ -621,8 +962,29 @@ public sealed class OperationsControl : UserControl
     }
     private static DataGrid Grid(params (string Header, string Property)[] columns)
     {
-        var grid = new DataGrid { MinHeight = 120, MaxHeight = 300, Margin = new Thickness(0, 8, 0, 10), HorizontalScrollBarVisibility = ScrollBarVisibility.Auto };
+        var grid = new DataGrid { AutoGenerateColumns = false, IsReadOnly = true, CanUserAddRows = false, CanUserDeleteRows = false,
+            MinHeight = 120, MaxHeight = 300, Margin = new Thickness(0, 8, 0, 10), HorizontalScrollBarVisibility = ScrollBarVisibility.Auto };
         foreach (var (header, property) in columns) grid.Columns.Add(new DataGridTextColumn { Header = header, Binding = new Binding(property), MinWidth = 82, Width = DataGridLength.Auto });
+        return grid;
+    }
+    private static Button CompactBtn(Button button) { button.Padding = new Thickness(11, 7, 11, 7); button.Margin = new Thickness(0, 3, 6, 4); return button; }
+    private static FrameworkElement CompactField(string label, FrameworkElement input)
+    {
+        if (input is TextBox box) { box.MinWidth = 0; box.MinHeight = 32; box.Padding = new Thickness(8, 5, 8, 5); }
+        else if (input is ComboBox combo) { combo.MinHeight = 32; combo.Padding = new Thickness(6, 4, 6, 4); }
+        var field = new StackPanel { Margin = new Thickness(0, 0, 0, 2) };
+        field.Children.Add(new TextBlock { Text = label, Margin = new Thickness(0, 2, 0, 2), FontSize = 11,
+            Foreground = new SolidColorBrush(Color.FromRgb(100, 117, 139)), FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis });
+        field.Children.Add(input); return field;
+    }
+    private static System.Windows.Controls.Grid TwoCols(FrameworkElement first, FrameworkElement second)
+    {
+        var grid = new System.Windows.Controls.Grid();
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(10) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        System.Windows.Controls.Grid.SetColumn(first, 0); System.Windows.Controls.Grid.SetColumn(second, 2);
+        grid.Children.Add(first); grid.Children.Add(second);
         return grid;
     }
     private static FrameworkElement Field(string label, FrameworkElement input)
@@ -648,8 +1010,9 @@ public sealed class OperationsControl : UserControl
         Foreground = new SolidColorBrush(Color.FromRgb(100, 117, 139)), Margin = new Thickness(0, 4, 0, 10) });
     private static void Section(Panel panel, string text) => panel.Children.Add(new TextBlock { Text = text, FontWeight = FontWeights.SemiBold,
         FontSize = 16, Margin = new Thickness(0, 20, 0, 6) });
-    private sealed record CartRow(Guid VariantId, string Sku, string Name, int Quantity, decimal Price)
+    private sealed record CartRow(Guid VariantId, string Sku, string Name, int Quantity, decimal Price, decimal Discount = 0, int DiscountBasisPoints = 0)
     {
         public decimal Subtotal => Quantity * Price;
+        public decimal DiscountPercent => DiscountBasisPoints / 100m;
     }
 }

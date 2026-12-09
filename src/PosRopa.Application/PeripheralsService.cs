@@ -11,6 +11,55 @@ public sealed partial class PosService
     {
         lock (_gate) return store.Read(data => { Require(data, Permissions.Sell); return PrinterFor(data); });
     }
+    /// <summary>Obtiene la ubicación de despacho asignada a esta terminal y si el operador puede modificarla.</summary>
+    public TerminalDispatchLocationState GetTerminalDispatchLocation()
+    {
+        lock (_gate) return store.Read(data =>
+        {
+            var actor = Require(data, Permissions.Sell);
+            return DispatchLocationFor(data, actor);
+        });
+    }
+    /// <summary>Guarda la ubicación de salida predeterminada para la terminal actual (solo roles autorizados).</summary>
+    /// <param name="locationId">Ubicación física perteneciente a la sucursal de esta terminal.</param>
+    /// <returns>Estado actualizado de ubicación asignada.</returns>
+    public TerminalDispatchLocationState SaveTerminalDispatchLocation(Guid locationId)
+    {
+        lock (_gate) return store.Write(data =>
+        {
+            var actor = Require(data, Permissions.Sell);
+            if (!data.HasPermission(actor.Role, Permissions.SettingsManage) && !data.HasPermission(actor.Role, Permissions.InventoryAdjust))
+                throw new PosException("forbidden", "No tienes permiso para cambiar la ubicación de despacho asignada a esta terminal.");
+            var profile = data.GetProfile()!;
+            var location = data.ListLocations().FirstOrDefault(item => item.Id == locationId && item.BranchId == profile.BranchId)
+                ?? throw new PosException("location", "Selecciona una ubicación perteneciente a la sucursal de esta terminal.");
+            data.SetSetting("terminal.dispatch-location." + profile.TerminalId, location.Id.ToString("D"));
+            data.AddAudit(Event(actor.Id, profile, "terminal.ubicacion_despacho", $"Ubicación de salida asignada: {location.Name}", location.Id.ToString("D")));
+            return new TerminalDispatchLocationState(location.Id, location.Name, true);
+        });
+    }
+    /// <summary>Obtiene parámetros operativos vigentes para el puesto POS (política, impresora y ubicación de terminal).</summary>
+    public PosRuntimeState GetPosRuntimeState()
+    {
+        lock (_gate) return store.Read(data =>
+        {
+            var actor = Require(data, Permissions.Sell);
+            var dispatch = DispatchLocationFor(data, actor);
+            return new PosRuntimeState(Policy(data), PrinterFor(data), dispatch.LocationId, dispatch.LocationName, dispatch.CanEdit, OperatingPolicyFor(data));
+        });
+    }
+    private static TerminalDispatchLocationState DispatchLocationFor(IPosData data, UserAccount actor)
+    {
+        var profile = data.GetProfile()!;
+        var locations = data.ListLocations().Where(item => item.BranchId == profile.BranchId)
+            .OrderByDescending(item => item.Kind == "Mostrador").ThenBy(item => item.Name).ToArray();
+        var raw = data.GetSetting("terminal.dispatch-location." + profile.TerminalId);
+        var selected = Guid.TryParse(raw, out var configuredId)
+            ? locations.FirstOrDefault(item => item.Id == configuredId) ?? locations.First()
+            : locations.First();
+        var canEdit = data.HasPermission(actor.Role, Permissions.SettingsManage) || data.HasPermission(actor.Role, Permissions.InventoryAdjust);
+        return new TerminalDispatchLocationState(selected.Id, selected.Name, canEdit);
+    }
     private static PrinterProfile PrinterFor(IPosData data) => JsonSerializer.Deserialize<PrinterProfile>(data.GetSetting("hardware.printer." + data.GetProfile()!.TerminalId) ?? "null") ?? new();
     public void SavePrinterProfile(PrinterProfile profile)
     {
@@ -27,6 +76,7 @@ public sealed partial class PosService
     public PrintJob PrintTicket(Guid operationId, Guid saleId, bool copy, string reason)
     {
         if (receiptPrinter is null) throw new PosException("printer_missing", "No hay adaptador de impresión configurado.");
+        var requestedReason = reason;
         var job = Mutate(Permissions.Sell, "ticket.impresion", operationId, new { operationId, saleId, copy, reason }, (data, actor) =>
         {
             var sale = Find<SaleRecord>(data, "sale", saleId);
@@ -37,25 +87,33 @@ public sealed partial class PosService
             var prepared = data.GetState<PrintJob>("print", operationId);
             if (prepared is not null && (prepared.SaleId != saleId || prepared.UserId != actor.Id || prepared.Copy != copy || prepared.Attempts != 0))
                 throw new PosException("print_original", "El trabajo ya fue enviado; utiliza una copia explícita.");
-            var next = new PrintJob(operationId, saleId, actor.Id, _clock.GetUtcNow(), copy, reason, "Ready", 0, "");
+            var next = new PrintJob(operationId, saleId, actor.Id, _clock.GetUtcNow(), copy, reason, "Ready", 0, "", RequestReason: requestedReason);
             data.SaveState("print", next.Id, next, prepared is null); return next;
         });
-        string content; PrinterProfile profile;
+        string content; PrinterProfile profile; var send = false;
         lock (_gate)
         {
             (job, content, profile) = store.Write(data =>
             {
                 var actor = Require(data, Permissions.Sell); var current = Find<PrintJob>(data, "print", job.Id);
                 if (current.UserId != actor.Id) throw new PosException("forbidden", "El intento pertenece a otro operador.");
-                if (current.State is not ("Ready" or "Failed")) throw new PosException("print_uncertain", "El intento ya fue enviado. Revisa la impresora y solicita una copia si hace falta.");
+                if (current.State is not ("Ready" or "Failed")) return (current, "", PrinterFor(data));
                 if (!current.Copy && data.ListState<PrintJob>("print").Any(item => item.Id != current.Id && item.SaleId == saleId && !item.Copy && item.Attempts > 0 && item.State != "Failed"))
                     throw new PosException("print_original", "Otro original ya se envió. Utiliza una copia explícita.");
                 var sale = Find<SaleRecord>(data, "sale", saleId); var printer = PrinterFor(data);
+                var representation = data.GetState<ReceiptSnapshot>("ticket-representation", saleId);
+                if (representation is null)
+                {
+                    representation = new(sale.Id, ReceiptBody(sale), _clock.GetUtcNow());
+                    data.SaveState("ticket-representation", sale.Id, representation, true);
+                }
                 var sending = current with { State = "Sending", Attempts = current.Attempts + 1, LastError = "" };
                 data.SaveState("print", sending.Id, sending);
-                return (sending, ReceiptText(sale, sending, data.GetProfile()!), printer with { TicketCode128 = sale.Number });
+                send = true;
+                return (sending, ReceiptText(sending, representation.Content, actor.DisplayName), printer with { TicketCode128 = sale.Number });
             });
         }
+        if (!send) return job;
         PrintJob finished;
         try
         {
@@ -70,18 +128,43 @@ public sealed partial class PosService
         store.Write(data => { data.SaveState("print", finished.Id, finished); return true; });
         return finished;
     }
-    private static string ReceiptText(SaleRecord sale, PrintJob job, StoreProfile profile)
+    private static string ReceiptBody(SaleRecord sale)
     {
         string Money(long value) => (value / CatalogRules.Factor(sale.CurrencyScale)).ToString($"F{sale.CurrencyScale}", CultureInfo.InvariantCulture);
-        var text = new StringBuilder().AppendLine(profile.StoreName).AppendLine(profile.BranchName)
-            .AppendLine(job.Copy ? "*** COPIA ***" : "TICKET INTERNO - NO ES FACTURA FISCAL")
-            .AppendLine(sale.Number).AppendLine(sale.OccurredUtc.ToString("O"));
+        var legacy = string.IsNullOrEmpty(sale.StoreName) || string.IsNullOrEmpty(sale.BranchName) ||
+            string.IsNullOrEmpty(sale.RegisterName) || string.IsNullOrEmpty(sale.CashierName);
+        var text = new StringBuilder().AppendLine("TICKET INTERNO - NO ES FACTURA FISCAL");
+        if (legacy) text.AppendLine("DOCUMENTO LEGADO: datos de identidad no registrados al vender");
+        text.AppendLine(string.IsNullOrEmpty(sale.StoreName) ? "Comercio historico no registrado" : sale.StoreName)
+            .AppendLine($"Sucursal {(string.IsNullOrEmpty(sale.BranchName) ? sale.BranchId.ToString() : sale.BranchName)}")
+            .AppendLine($"Caja {(string.IsNullOrEmpty(sale.RegisterName) ? sale.RegisterId.ToString() : sale.RegisterName)}")
+            .AppendLine($"Cajero {(string.IsNullOrEmpty(sale.CashierName) ? sale.UserId.ToString() : sale.CashierName)}")
+            .AppendLine(sale.Number).AppendLine($"Venta UTC {sale.OccurredUtc:O}");
+        if (!string.IsNullOrEmpty(sale.ReceiptTimeZoneId))
+        {
+            try
+            {
+                var local = TimeZoneInfo.ConvertTime(sale.OccurredUtc, TimeZoneInfo.FindSystemTimeZoneById(sale.ReceiptTimeZoneId));
+                text.AppendLine($"Fecha tienda {local:yyyy-MM-dd HH:mm:ss zzz} ({sale.ReceiptTimeZoneId})");
+            }
+            catch (TimeZoneNotFoundException) { text.AppendLine("Zona historica no disponible; consultar fecha UTC."); }
+            catch (InvalidTimeZoneException) { text.AppendLine("Zona historica no disponible; consultar fecha UTC."); }
+        }
         foreach (var line in sale.Lines) text.AppendLine($"{line.Sku} {line.Description}").AppendLine($"{line.Quantity} x {Money(line.UnitPriceMinor)} = {Money(line.TotalMinor)}");
         text.AppendLine($"Descuento {Money(sale.DiscountMinor)}").AppendLine($"Impuesto {Money(sale.TaxMinor)}").AppendLine($"TOTAL {sale.Currency} {Money(sale.TotalMinor)}");
-        foreach (var payment in sale.Payments) text.AppendLine($"{payment.Kind}: {Money(payment.AppliedMinor)} Cambio: {Money(payment.ChangeMinor)}");
-        text.AppendLine($"Operacion {sale.OperationId}").AppendLine($"Impresion {job.CreatedUtc:O}").AppendLine($"Operador {job.UserId}").AppendLine(job.Reason);
+        foreach (var payment in sale.Payments) text.AppendLine($"{TenderLabel(payment.Kind)}: Aplicado {Money(payment.AppliedMinor)} Recibido {Money(payment.ReceivedMinor)} Cambio {Money(payment.ChangeMinor)}");
+        text.AppendLine($"Operacion {sale.OperationId}");
         return text.ToString();
     }
+    private static string ReceiptText(PrintJob job, string representation, string printingOperator)
+    {
+        var text = new StringBuilder();
+        if (job.Copy) text.AppendLine("*** COPIA ***");
+        return text.Append(representation).AppendLine($"Impresion UTC {job.CreatedUtc:O}")
+            .AppendLine($"Impreso por {printingOperator}").AppendLine($"Usuario impresion {job.UserId}")
+            .AppendLine($"Intento {job.Id}").AppendLine($"Motivo {job.Reason}").ToString();
+    }
+    private sealed record ReceiptSnapshot(Guid SaleId, string Content, DateTimeOffset CreatedUtc);
 
     /// <summary>Imprime un turno cerrado desde su comprobante histórico, separado de pagos, stock y apertura de cajón.</summary>
     /// <param name="operationId">Clave estable del intento. Repetirla devuelve el estado guardado sin volver a enviar un trabajo ya iniciado.</param>
@@ -94,6 +177,7 @@ public sealed partial class PosService
     public ShiftPrintJob PrintShiftClosure(Guid operationId, Guid shiftId, bool copy = false, string reason = "")
     {
         if (receiptPrinter is null) throw new PosException("printer_missing", "Configura el adaptador de impresión antes de imprimir el cierre.");
+        var requestedReason = reason;
         var job = Mutate(Permissions.CashClose, "cierre.impresion", operationId, new { operationId, shiftId, copy, reason }, (data, actor) =>
         {
             var shift = ClosureShift(data, actor, shiftId);
@@ -103,10 +187,10 @@ public sealed partial class PosService
             var snapshot = data.GetState<ShiftClosureSnapshot>("shift-closure", shiftId);
             if (snapshot is null)
             {
-                snapshot = new ShiftClosureSnapshot(shiftId, ClosureBody(data, shift), _clock.GetUtcNow());
+                snapshot = new ShiftClosureSnapshot(shiftId, "CIERRE LEGADO: cabecera disponible al preparar la primera impresion" + Environment.NewLine + ClosureBody(data, shift), _clock.GetUtcNow());
                 data.SaveState("shift-closure", shiftId, snapshot, true);
             }
-            var prepared = new ShiftPrintJob(operationId, shiftId, actor.Id, _clock.GetUtcNow(), copy, printReason, "Ready", 0, "", "");
+            var prepared = new ShiftPrintJob(operationId, shiftId, actor.Id, _clock.GetUtcNow(), copy, printReason, "Ready", 0, "", "", RequestReason: requestedReason);
             var content = new StringBuilder().AppendLine(copy ? "*** COPIA DE CIERRE ***" : "COMPROBANTE ORIGINAL DE CIERRE")
                 .Append(snapshot.Content).AppendLine($"Preparado {prepared.CreatedUtc:O}")
                 .AppendLine($"Impreso por {actor.DisplayName}").AppendLine($"Usuario {actor.Id}")
@@ -165,7 +249,7 @@ public sealed partial class PosService
         var currency = sales.FirstOrDefault()?.Currency ?? profile.CurrencyCode; var scale = sales.FirstOrDefault()?.CurrencyScale ?? profile.CurrencyScale;
         string Money(long value) => (value / CatalogRules.Factor(scale)).ToString($"F{scale}", CultureInfo.InvariantCulture) + " " + currency;
         var entries = data.ListState<CashEntry>("cash").Where(entry => entry.ShiftId == shift.Id).ToArray();
-        var counts = data.ListState<CashCount>("count").Where(count => count.ShiftId == shift.Id).OrderBy(count => count.OccurredUtc).ThenBy(count => count.Id).ToArray();
+        var counts = data.ListState<CashCount>("count").Where(count => count.ShiftId == shift.Id).OrderBy(count => count.Revision ?? 0).ThenBy(count => count.OccurredUtc).ThenBy(count => count.Id).ToArray();
         var register = profile.RegisterId == shift.RegisterId ? profile.RegisterName : shift.RegisterId.ToString();
         var text = new StringBuilder().AppendLine(profile.StoreName).AppendLine(profile.BranchName)
             .AppendLine("CIERRE DE CAJA").AppendLine($"Caja {register}").AppendLine($"Turno {shift.Id}")
@@ -176,6 +260,10 @@ public sealed partial class PosService
             .AppendLine($"Esperado {Money(shift.ExpectedMinor!.Value)}").AppendLine($"Contado {Money(shift.CountedMinor!.Value)}")
             .AppendLine($"Diferencia {Money(shift.CountedMinor.Value - shift.ExpectedMinor.Value)}")
             .AppendLine($"Motivo cierre: {shift.CloseReason}").AppendLine("OTROS MEDIOS NETOS");
+        if (shift.ApprovedByUserId is Guid approver)
+            text.AppendLine($"Autorizado por {data.GetUser(approver)?.DisplayName ?? approver.ToString()}")
+                .AppendLine($"Usuario autorizador {approver}").AppendLine($"Conteo aprobado {shift.ApprovalCountId}")
+                .AppendLine($"Motivo autorizacion: {shift.ApprovalReason}");
         foreach (var group in entries.Where(entry => entry.Kind != TenderKind.Cash).GroupBy(entry => entry.Kind).OrderBy(group => group.Key))
             text.AppendLine($"{TenderLabel(group.Key)} {Money(group.Sum(entry => entry.AmountMinor))}");
         text.AppendLine($"Arqueos registrados {counts.Length}");
@@ -193,10 +281,16 @@ public sealed partial class PosService
     }
     private static string TenderLabel(TenderKind kind) => kind switch
     {
+        TenderKind.Cash => "Efectivo",
         TenderKind.ManualCard => "Tarjeta manual", TenderKind.IntegratedCard => "Tarjeta integrada", TenderKind.Transfer => "Transferencia",
         TenderKind.GiftCard => "Tarjeta regalo", TenderKind.StoreCredit => "Credito tienda", TenderKind.Deposit => "Anticipo aplicado", _ => kind.ToString()
     };
     private sealed record ShiftClosureSnapshot(Guid ShiftId, string Content, DateTimeOffset CreatedUtc);
+    private void FreezeShiftClosureSnapshot(IPosData data, ShiftRecord closed)
+    {
+        if (data.GetState<ShiftClosureSnapshot>("shift-closure", closed.Id) is null)
+            data.SaveState("shift-closure", closed.Id, new ShiftClosureSnapshot(closed.Id, ClosureBody(data, closed), _clock.GetUtcNow()), true);
+    }
     /// <summary>Autoriza y registra un único pulso. Un envío incierto nunca se repite automáticamente.</summary>
     /// <param name="operationId">Clave única del intento; repetirla no genera otro pulso.</param>
     /// <param name="reason">Motivo obligatorio que queda en auditoría.</param>
@@ -209,15 +303,17 @@ public sealed partial class PosService
         {
             reason = Required(reason, "motivo", 200);
             var value = new ExternalOperation(operationId, operationId, "drawer", "hardware", 0, ExternalState.Initiated, "", 0, reason, _clock.GetUtcNow());
+            RememberPeripheralContext(data, operationId, actor.Id);
             data.SaveState("external", value.Id, value, true); return value;
         });
-        var profile = GetPrinterProfile();
-        lock (_gate) operation = store.Write(data =>
+        PrinterProfile profile; var send = false;
+        lock (_gate) (operation, profile) = store.Write(data =>
         {
             Require(data, Permissions.DrawerOpen); var current = Find<ExternalOperation>(data, "external", operation.Id);
-            if (current.Attempts > 0) throw new PosException("drawer_attempted", "El pulso ya se intentó. Comprueba físicamente el cajón antes de otra apertura.");
-            var next = current with { Attempts = 1, State = ExternalState.Pending }; data.SaveState("external", next.Id, next); return next;
+            if (current.Attempts > 0) return (current, PrinterFor(data));
+            var next = current with { Attempts = 1, State = ExternalState.Pending }; data.SaveState("external", next.Id, next); send = true; return (next, PrinterFor(data));
         });
+        if (!send) return operation;
         try
         {
             var result = drawerController.Pulse(profile, new());

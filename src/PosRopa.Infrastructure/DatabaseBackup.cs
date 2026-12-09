@@ -1,5 +1,6 @@
 using System.IO.Compression;
 using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Microsoft.Data.Sqlite;
@@ -27,6 +28,16 @@ public sealed class DatabaseBackup(TimeProvider? clock = null)
     private static readonly Regex ImageKey = new(@"\A[a-f0-9]{64}\.(png|jpg)\z", RegexOptions.CultureInvariant);
     private static readonly Regex Hash = new(@"\A[0-9a-fA-F]{64}\z", RegexOptions.CultureInvariant);
     private static readonly JsonSerializerOptions Json = new() { WriteIndented = true };
+    private static readonly IReadOnlyDictionary<int, (string Name, string Checksum)> KnownMigrations = LoadMigrationSignatures();
+    private static readonly (int Version, string Table)[] RequiredTables =
+    [
+        (1, "Businesses"), (1, "Branches"), (1, "Locations"), (1, "Registers"), (1, "Terminals"),
+        (1, "AppState"), (1, "Roles"), (1, "Permissions"), (1, "RolePermissions"), (1, "Users"),
+        (1, "Products"), (1, "Variants"), (1, "Barcodes"), (1, "Documents"), (1, "Sequences"), (1, "Audit"), (1, "Settings"),
+        (3, "CatalogState"), (3, "CatalogImports"), (4, "StockBalances"), (4, "InventoryCosts"), (4, "StockMovements"),
+        (4, "Suppliers"), (4, "PurchaseOrders"), (4, "StockTransfers"), (4, "PhysicalCounts"), (4, "InventoryOperations"),
+        (5, "CommerceState"), (5, "OperationResults"), (7, "AllowedTerminalUsers")
+    ];
     private readonly TimeProvider _clock = clock ?? TimeProvider.System;
 
     /// <summary>Crea una instantánea mediante BackupDatabase; nunca copia a mano el archivo activo ni su WAL.</summary>
@@ -189,6 +200,8 @@ public sealed class DatabaseBackup(TimeProvider? clock = null)
             if (manifest.Format != 1 || manifest.Application != "PosRopa" || manifest.Files is null || manifest.TableRows is null ||
                 manifest.Files.Count is < 1 or > MaximumFiles || manifest.Files.Count != zip.Entries.Count - 1 || manifest.SchemaVersion < 0)
                 throw Error("backup_manifest", "Versión, aplicación o lista de archivos del manifiesto inválida.");
+            if (manifest.SchemaVersion < 1 || !KnownMigrations.ContainsKey(manifest.SchemaVersion))
+                throw Error("backup_schema", "El esquema del respaldo no corresponde a una versión POS compatible. Usa la versión de aplicación que creó esa copia.");
             var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             long expanded = 0;
             foreach (var file in manifest.Files)
@@ -251,7 +264,7 @@ public sealed class DatabaseBackup(TimeProvider? clock = null)
         return new(entry, stream.Length, Convert.ToHexString(SHA256.HashData(stream)));
     }
 
-    private static (int SchemaVersion, IReadOnlyDictionary<string, long> Rows) ValidateDatabase(string path)
+    internal static (int SchemaVersion, IReadOnlyDictionary<string, long> Rows) ValidateDatabase(string path)
     {
         using var connection = Open(path, SqliteOpenMode.ReadOnly);
         using var command = connection.CreateCommand();
@@ -270,13 +283,42 @@ public sealed class DatabaseBackup(TimeProvider? clock = null)
             command.CommandText = "SELECT COUNT(*) FROM \"" + table.Replace("\"", "\"\"", StringComparison.Ordinal) + "\"";
             rows.Add(table, (long)command.ExecuteScalar()!);
         }
+        if (!rows.ContainsKey("SchemaMigrations"))
+            throw Error("backup_schema", "La base no contiene el registro de migraciones de POS Ropa; no puede usarse como respaldo de la tienda.");
         var version = 0;
-        if (rows.ContainsKey("SchemaMigrations"))
+        command.CommandText = "SELECT Version,Name,Checksum FROM SchemaMigrations ORDER BY Version";
+        using (var reader = command.ExecuteReader())
         {
-            command.CommandText = "SELECT COALESCE(MAX(Version),0) FROM SchemaMigrations";
-            version = checked((int)(long)command.ExecuteScalar()!);
+            while (reader.Read())
+            {
+                var actual = reader.GetInt64(0);
+                if (actual != version + 1 || actual > KnownMigrations.Count || !KnownMigrations.TryGetValue(checked((int)actual), out var known) ||
+                    !string.Equals(reader.GetString(1), known.Name, StringComparison.Ordinal) || !string.Equals(reader.GetString(2), known.Checksum, StringComparison.Ordinal))
+                    throw Error("backup_schema", "El esquema del respaldo es futuro, incompleto o tiene migraciones distintas de esta versión. Conserva el original y usa una aplicación compatible.");
+                version++;
+            }
         }
+        if (version == 0 || RequiredTables.Any(item => item.Version <= version && !rows.ContainsKey(item.Table)))
+            throw Error("backup_schema", "La base está vacía o le faltan tablas obligatorias de su versión POS. No se publicará ni restaurará como respaldo válido.");
         return (version, rows);
+    }
+
+    private static IReadOnlyDictionary<int, (string Name, string Checksum)> LoadMigrationSignatures()
+    {
+        const string prefix = "PosRopa.Infrastructure.Migrations.";
+        var assembly = typeof(SqlitePosStore).Assembly;
+        var signatures = new Dictionary<int, (string Name, string Checksum)>();
+        foreach (var resource in assembly.GetManifestResourceNames().Where(name => name.StartsWith(prefix, StringComparison.Ordinal) && name.EndsWith(".sql", StringComparison.Ordinal)))
+        {
+            var name = resource[prefix.Length..];
+            var version = int.Parse(name[..3], System.Globalization.CultureInfo.InvariantCulture);
+            using var stream = assembly.GetManifestResourceStream(resource)!;
+            using var reader = new StreamReader(stream, Encoding.UTF8);
+            signatures.Add(version, (name, Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(reader.ReadToEnd())))));
+        }
+        if (!signatures.Keys.Order().SequenceEqual(Enumerable.Range(1, signatures.Count)))
+            throw new InvalidOperationException("Las migraciones incrustadas deben ser consecutivas para validar respaldos.");
+        return signatures;
     }
 
     private static IReadOnlyList<string> ReferencedImages(string database)
@@ -299,7 +341,7 @@ public sealed class DatabaseBackup(TimeProvider? clock = null)
         connection.Open(); return connection;
     }
 
-    private static void RejectReparseParents(string path)
+    internal static void RejectReparseParents(string path)
     {
         for (var current = Path.GetFullPath(path); current is not null; current = Path.GetDirectoryName(current))
             if ((File.Exists(current) || Directory.Exists(current)) && (File.GetAttributes(current) & FileAttributes.ReparsePoint) != 0)

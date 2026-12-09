@@ -1,0 +1,117 @@
+{
+    "Version":  "0.5.0",
+    "Date":  "2026-12-09",
+    "TimeZone":  "America/Bogota",
+    "Schema":  8,
+    "Scope":  "Una caja Windows local, efectivo y ticket comercial sin datafono. Transferencia manual opcional.",
+    "Build":  {
+                  "Projects":  8,
+                  "Errors":  0,
+                  "Warnings":  0,
+                  "ArtifactsPath":  "artifacts/production-release",
+                  "Command":  "powershell -NoProfile -File scripts/verify.ps1 -IncludeUi -IncludeNetwork -IncludePerformance -ArtifactsPath artifacts/production-release"
+              },
+    "UnitTests":  {
+                      "Passed":  298,
+                      "Failed":  0,
+                      "Skipped":  0,
+                      "Started":  "2026-12-09T16:02:45.8814522-05:00",
+                      "Finished":  "2026-12-09T16:07:55.3630811-05:00",
+                      "Evidence":  "artifacts/test-results/final.trx"
+                  },
+    "LocalWpf":  {
+                     "Status":  "passed",
+                     "Checks":  126,
+                     "Evidence":  "artifacts/ui-final/resultado-ui.json"
+                 },
+    "AdvancedWpf":  {
+                        "Success":  true,
+                        "Checks":  48,
+                        "Captures":  19,
+                        "BindingErrors":  0,
+                        "Utc":  "2026-12-09T21:12:56.257325+00:00",
+                        "Evidence":  "artifacts/advanced-final-verify/resultado.json"
+                    },
+    "Http":  {
+                 "Passed":  90,
+                 "Evidence":  "artifacts/network-final/run-2f12ce241b4241359dd78a5c419bac4f/resultado-red.json"
+             },
+    "RemoteWpf":  {
+                      "Success":  true,
+                      "Checks":  67,
+                      "Captures":  8,
+                      "BindingErrors":  0,
+                      "Evidence":  "artifacts/remote-workspace-final/resultado.json"
+                  },
+    "Installer":  {
+                      "Completed":  true,
+                      "Checks":  16,
+                      "InitialWpfChecks":  126,
+                      "UpdatedWpfChecks":  126,
+                      "UpdateScope":  "Dos versiones del paquete (0.5.0 a 0.5.1) con el mismo payload; migraciones se prueban en la suite de integracion.",
+                      "DataAndBackupsPreservedBySha256":  true,
+                      "ExclusiveTestAppId":  true,
+                      "SelfContained":  true,
+                      "Runtime":  "10.0.11",
+                      "Signed":  false,
+                      "Evidence":  "artifacts/install-test-40ffcb0d59aa4a54882765103490069e/installer-results.json",
+                      "AppSha256":  "A8A0D949FB02496ECFF3594B9250A67419287DAEEF406EE916C8E8D7E6D36BCC",
+                      "AppAssemblySha256":  "3B781B00473C27586F4E84CA6DC6B62E4D5B03C9E989DD180C31601DEEC60737",
+                      "BusinessAssemblySha256":  "F1579C20F015AEF7DA91C1E2FBDF9C27D42C015A0BC14FF261E28CC8F1858D52"
+                  },
+    "OpenApi":  {
+                    "Version":  "0.5.0",
+                    "Paths":  69,
+                    "Schemas":  127,
+                    "MissingReferences":  0,
+                    "Evidence":  "docs/openapi.json"
+                },
+    "Dependencies":  {
+                         "Projects":  8,
+                         "VulnerablePackages":  0,
+                         "Evidence":  "artifacts/dependency-audit-0.5.0.json"
+                     },
+    "Performance":  {
+                        "Status":  "passed",
+                        "Variants":  10000,
+                        "Models":  100,
+                        "Samples":  20,
+                        "Barcode":  {
+                                        "MinMs":  92.5555,
+                                        "MedianMs":  109.3633,
+                                        "P95Ms":  126.1155,
+                                        "MaxMs":  143.0277
+                                    },
+                        "Search":  {
+                                       "MinMs":  133.0189,
+                                       "MedianMs":  158.8916,
+                                       "P95Ms":  180.9279,
+                                       "MaxMs":  370.6848
+                                   },
+                        "MeasuredUtc":  "2026-12-09T21:09:42.6852712+00:00",
+                        "Scope":  "SQLite local; lectura de catálogo completa por consulta; no mide red ni hardware",
+                        "Evidence":  "artifacts/performance-final/rendimiento.json"
+                    },
+    "DataPreservation":  [
+                             "Actualizacion conserva la misma carpeta fuera de binarios, usuarios y ventas",
+                             "Importacion recupera ZIP o SQLite POS en destino nuevo sin modificar origen ni mezclar tiendas",
+                             "Autorizacion del administrador del origen y copia previa de la tienda abierta",
+                             "Instantanea SQLite consistente con WAL e imagenes verificadas",
+                             "Migraciones de copias de esquemas 1, 2, 3 y 7 a 8 con conservacion de datos",
+                             "Preferencia de inicio persistente; una carpeta ausente nunca crea silenciosamente otra base"
+                         ],
+    "SelectedScreenshots":  [
+                                "produccion-preparacion.png",
+                                "importacion-base-vista-previa.png",
+                                "importacion-base-completada.png",
+                                "pos-ventas-0.5.0.png",
+                                "pos-caja-0.5.0.png"
+                            ],
+    "OriginalPromptSha256":  "1E2982BBDFA6D956AA6F9BBAF7A418D694875102AF81D6625745B44D87C79D7B",
+    "SalesCashPromptSha256":  "0C977438BA9CF0E644B9C0E2CD5E4F4AE585D5E13F4008DAD6DE9282E516F281",
+    "PhysicalHardwareVerified":  false,
+    "CleanWindowsMachineVerified":  false,
+    "PhysicalLanVerified":  false,
+    "BankOrFiscalCertification":  false,
+    "Limits":  "Pruebas con datos ficticios y directorios aislados. Pendiente lector, impresora/cajon y aceptacion en el equipo de tienda. Proveedores bancarios y fiscales simulados; no necesarios para el perfil comercial local acordado."
+}

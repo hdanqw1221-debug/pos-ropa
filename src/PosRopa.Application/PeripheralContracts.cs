@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace PosRopa.Application;
 
 public enum PrinterTransport { Simulated, WindowsRaw, Tcp }
@@ -23,7 +25,8 @@ public sealed record PrinterResult(PrinterDeliveryState State, string Reference,
 /// <summary>Intento durable de comprobante de cierre; Content conserva representación y metadatos históricos.</summary>
 public sealed record ShiftPrintJob(Guid Id, Guid ShiftId, Guid UserId, DateTimeOffset CreatedUtc,
     bool Copy, string Reason, string State, int Attempts, string LastError, string Content,
-    DateTimeOffset? LastAttemptUtc = null);
+    DateTimeOffset? LastAttemptUtc = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? RequestReason = null);
 
 /// <summary>Duraciones en milisegundos pares, entre 2 y 510; pin 2 o 5 del conector compatible.</summary>
 public sealed record DrawerPulse(int Pin = 2, int OnMilliseconds = 100, int OffMilliseconds = 100);

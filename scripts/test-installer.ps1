@@ -4,7 +4,9 @@ $ErrorActionPreference = 'Stop'
 $workspaceRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
 $artifactsRoot = Join-Path $workspaceRoot 'artifacts'
 $releaseRoot = Join-Path $artifactsRoot 'release'
-if ([string]::IsNullOrWhiteSpace($PayloadDirectory)) { $PayloadDirectory = Join-Path $releaseRoot 'app' }
+$packageVersion = [Version]([xml](Get-Content -LiteralPath (Join-Path $workspaceRoot 'Directory.Build.props') -Raw)).Project.PropertyGroup.Version
+if ([string]::IsNullOrWhiteSpace($PayloadDirectory)) { $PayloadDirectory = Join-Path $releaseRoot ("app-" + $packageVersion) }
+$nextPackageVersion = [Version]::new($packageVersion.Major, $packageVersion.Minor, $packageVersion.Build + 1)
 $runId = [Guid]::NewGuid().ToString('N')
 $testRoot = [IO.Path]::GetFullPath((Join-Path $artifactsRoot ("install-test-$runId")))
 $allowedRoot = [IO.Path]::GetFullPath($artifactsRoot) + [IO.Path]::DirectorySeparatorChar
@@ -44,8 +46,8 @@ function Test-RegistryEntry { return (Test-Path -LiteralPath $registryPath) -or 
 try {
     $firstName = "PosRopa-install-test-$runId-1"
     $secondName = "PosRopa-install-test-$runId-2"
-    & (Join-Path $PSScriptRoot 'build-installer.ps1') -Version '0.3.0' -AppId $appId -OutputName $firstName -PayloadDirectory $PayloadDirectory -SkipPublish
-    & (Join-Path $PSScriptRoot 'build-installer.ps1') -Version '0.3.1' -AppId $appId -OutputName $secondName -PayloadDirectory $PayloadDirectory -SkipPublish
+    & (Join-Path $PSScriptRoot 'build-installer.ps1') -Version $packageVersion.ToString() -AppId $appId -OutputName $firstName -PayloadDirectory $PayloadDirectory -SkipPublish
+    & (Join-Path $PSScriptRoot 'build-installer.ps1') -Version $nextPackageVersion.ToString() -AppId $appId -OutputName $secondName -PayloadDirectory $PayloadDirectory -SkipPublish
     $firstInstaller = Join-Path $releaseRoot ($firstName + '.exe')
     $secondInstaller = Join-Path $releaseRoot ($secondName + '.exe')
     $installArguments = @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/NOICONS', '/NOCLOSEAPPLICATIONS', '/NORESTARTAPPLICATIONS', ('/DIR="' + $installRoot + '"'))
@@ -72,7 +74,7 @@ try {
     Invoke-TestProcess $secondInstaller ($installArguments + ('/LOG="' + (Join-Path $testRoot 'update.log') + '"'))
     Confirm-Preserved $hashes 'Actualizacion'
     $entryPath = if (Test-Path -LiteralPath $registryPath) { $registryPath } else { $alternateRegistryPath }
-    Require-Test ((Get-ItemProperty -LiteralPath $entryPath).DisplayVersion -eq '0.3.1') 'La actualizacion registra la nueva version del paquete'
+    Require-Test ((Get-ItemProperty -LiteralPath $entryPath).DisplayVersion -eq $nextPackageVersion.ToString()) 'La actualizacion registra la nueva version del paquete'
     Invoke-TestProcess $installedExe @('--smoke-test', ('"' + $secondSmokeRoot + '"'))
     Require-Test (Test-Path -LiteralPath (Join-Path $secondSmokeRoot 'resultado-ui.json')) 'Paquete actualizado completa un segundo ensayo WPF'
     Invoke-TestProcess $uninstaller @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', ('/LOG="' + (Join-Path $testRoot 'uninstall.log') + '"'))
@@ -88,7 +90,7 @@ finally {
     [ordered]@{
         Completed = $completed; AppId = $appId; TestRoot = $testRoot; InstalledDirectory = $installRoot
         Checks = $checks.ToArray(); CheckCount = $checks.Count; VerifiedUtc = [DateTimeOffset]::UtcNow.ToString('O')
-        UpdateScope = 'Dos versiones del paquete (0.3.0 a 0.3.1) con el mismo payload; migraciones se prueban en la suite de integracion.'
+        UpdateScope = "Dos versiones del paquete ($packageVersion a $nextPackageVersion) con el mismo payload; migraciones se prueban en la suite de integracion."
         PhysicalHardwareVerified = $false; CleanWindowsMachineVerified = $false; RuntimeSelfContained = $true
     } | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $testRoot 'installer-results.json') -Encoding UTF8
     if (-not $completed -and (Test-Path -LiteralPath $uninstaller)) {

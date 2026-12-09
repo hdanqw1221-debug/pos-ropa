@@ -17,11 +17,12 @@
     <DataGridTextColumn Header="Color" Binding="{Binding Item.Color}" Width="80" />
     <DataGridTextColumn Header="Precio" Binding="{Binding Price}" Width="85" />
     <DataGridTextColumn x:Name="CostColumn" Header="Costo" Binding="{Binding Cost}" Width="85" />
+    <DataGridTextColumn x:Name="AvailableColumn" Header="Disponible" Binding="{Binding Available}" Width="96" />
     <DataGridTextColumn Header="Estado" Binding="{Binding Item.StatusLabel}" Width="85" />
    </DataGrid.Columns>
   </DataGrid>
   <TextBlock x:Name="SelectionText" Foreground="{StaticResource Muted}" FontSize="12" Margin="0,10,0,6" TextWrapping="Wrap" />
-  <TextBlock Text="Las existencias por ubicación se incorporan en la fase de inventario." Foreground="{StaticResource Muted}" FontSize="12" Margin="0,0,0,16" />
+  <TextBlock Text="Disponible muestra unidades vendibles menos reservadas en la sucursal actual; al seleccionar una variante se detalla por ubicación." Foreground="{StaticResource Muted}" FontSize="12" Margin="0,0,0,16" />
   <TabControl x:Name="ManageTabs" Background="White" BorderBrush="#DFE6EF" Padding="18">
    <TabItem Header="Modelo y matriz">
     <StackPanel>

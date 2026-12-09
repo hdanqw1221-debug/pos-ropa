@@ -26,7 +26,7 @@ public sealed partial class PosService
     {
         if (branchId == Guid.Empty) branchId = Guid.NewGuid();
         branchName = Required(branchName, "sucursal", 80); registerName = Required(registerName, "caja", 80); terminalName = Required(terminalName, "terminal", 80);
-        if (allowedUsers.Count > 1000 || allowedUsers.Any(id => data.GetUser(id) is not { Active: true })) throw new PosException("users", "Selecciona usuarios activos para esta terminal.");
+        if (allowedUsers is null || allowedUsers.Count > 1000 || allowedUsers.Any(id => data.GetUser(id) is not { Active: true })) throw new PosException("users", "Selecciona usuarios activos para esta terminal.");
         var value = new TerminalRegistration(Guid.NewGuid(), branchId, Guid.NewGuid(), terminalName);
         data.InsertTerminal(value, branchName, registerName, allowedUsers.Distinct().ToArray()); return value;
     });

@@ -25,10 +25,14 @@ jobs:
         run: dotnet build PosRopa.sln -c Release --no-restore
       - name: Test business rules and persistence
         run: dotnet test tests/PosRopa.Tests/PosRopa.Tests.csproj -c Release --no-build --no-restore --logger "trx;LogFileName=ci.trx" --results-directory artifacts/test-results
+      - name: Test central service and HTTP client
+        run: dotnet run --project tests/PosRopa.NetworkSmoke/PosRopa.NetworkSmoke.csproj -c Release --no-build --no-restore -- --server-dll src/PosRopa.Server/bin/Release/net10.0/PosRopa.Server.dll --output artifacts/network-ci
       - name: Upload test results
         if: always()
         uses: actions/upload-artifact@v7.0.2
         with:
           name: windows-test-results
-          path: artifacts/test-results/*.trx
+          path: |
+            artifacts/test-results/*.trx
+            artifacts/network-ci/resultado-red.json
           if-no-files-found: ignore

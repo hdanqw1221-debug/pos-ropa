@@ -19,9 +19,10 @@ public partial class App : System.Windows.Application
             string? benchmarkDirectory = null;
             Uri? server = null;
             Guid terminal = Guid.Empty;
+            var explicitDataDirectory = false;
             for (var index = 0; index < e.Args.Length; index++)
             {
-                if (e.Args[index] == "--data-dir" && index + 1 < e.Args.Length) root = Path.GetFullPath(e.Args[++index]);
+                if (e.Args[index] == "--data-dir" && index + 1 < e.Args.Length) { root = Path.GetFullPath(e.Args[++index]); explicitDataDirectory = true; }
                 else if (e.Args[index] == "--smoke-test" && index + 1 < e.Args.Length) smokeDirectory = Path.GetFullPath(e.Args[++index]);
                 else if (e.Args[index] == "--benchmark" && index + 1 < e.Args.Length) benchmarkDirectory = Path.GetFullPath(e.Args[++index]);
                 else if (e.Args[index] == "--server" && index + 1 < e.Args.Length) server = new Uri(e.Args[++index], UriKind.Absolute);
@@ -41,6 +42,8 @@ public partial class App : System.Windows.Application
                 var remote = new RemoteWindow(server, terminal, log); MainWindow = remote; remote.Show(); return;
             }
             if (terminal != Guid.Empty) throw new ArgumentException("La terminal de red requiere --server.");
+            if (!explicitDataDirectory && smokeDirectory is null)
+                root = new DataDirectoryPreferences().Load() ?? root;
             if (smokeDirectory is not null)
             {
                 // El ensayo nunca utiliza la instalación del operador.
@@ -87,7 +90,9 @@ public partial class App : System.Windows.Application
                 Directory.CreateDirectory(root);
                 File.WriteAllText(errorPath, $"{exception.GetType().Name}: {exception.Message}\n{exception.StackTrace}\nOperación {operation}");
             }
-            else MessageBox.Show($"No se pudo abrir la aplicación. Revisa el acceso a la carpeta de datos y consulta los registros.\nOperación: {operation}", "POS Ropa", MessageBoxButton.OK, MessageBoxImage.Error);
+            else MessageBox.Show($"No se pudo abrir la aplicación. " +
+                (exception is PosRopa.Domain.PosException expected ? expected.Message : "Revisa el acceso a la carpeta de datos y consulta los registros.") +
+                $"\nOperación: {operation}", "POS Ropa", MessageBoxButton.OK, MessageBoxImage.Error);
             Shutdown(1);
         }
     }

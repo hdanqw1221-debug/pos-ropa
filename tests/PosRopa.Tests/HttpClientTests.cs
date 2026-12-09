@@ -52,6 +52,27 @@ public sealed class HttpClientTests
     }
 
     [Fact]
+    public async Task LostReadOnlyReportAuthorizationDoesNotCreateAnUncertainFinancialOperation()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), "PosRopaHttpAudit", Guid.NewGuid().ToString("N"));
+        var journal = Path.Combine(directory, "pending.json");
+        try
+        {
+            using var client = new PosHttpClient(new Uri("https://tienda.example/"), operationJournalPath: journal,
+                handler: new Handler((request, _) => request.RequestUri!.AbsolutePath == "/api/login"
+                    ? Task.FromResult(Login()) : throw new HttpRequestException("Respuesta de autorización perdida")));
+            await client.LoginAsync(new("operador", "contraseña elegida", Guid.NewGuid()));
+            var error = await Assert.ThrowsAsync<PosException>(() => client.AuthorizeReportExportAsync(true));
+            Assert.Equal("server_unavailable", error.Code); Assert.Empty(client.PendingOperations); Assert.False(File.Exists(journal));
+        }
+        finally
+        {
+            var root = Path.GetFullPath(Path.Combine(Path.GetTempPath(), "PosRopaHttpAudit")) + Path.DirectorySeparatorChar;
+            if (Path.GetFullPath(directory).StartsWith(root, StringComparison.OrdinalIgnoreCase) && Directory.Exists(directory)) Directory.Delete(directory, true);
+        }
+    }
+
+    [Fact]
     public async Task BusinessConflictIsKnownAndDoesNotBecomeAnUncertainCharge()
     {
         using var client = Client(new Handler((request, _) => Task.FromResult(request.RequestUri!.AbsolutePath == "/api/login" ? Login() :

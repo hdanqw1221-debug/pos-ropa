@@ -24,6 +24,14 @@ El servicio recibe los adaptadores opcionales al final de su constructor: `integ
 
 La tabla lógica `integrated-payment` conserva petición y huella, actor, terminal, caja, moneda, importe, estado externo, intentos, referencia, venta aplicada y compensación. `ProviderApproved` conserva el hecho de aprobación aunque el estado pase a conciliación. `SaleId` demuestra aplicación local; una aprobación externa por sí sola no registra ingresos de venta ni mueve inventario.
 
+La identidad de venta debe estar libre en los registros de comercio e inventario
+antes de autorizar. Una vez persistida la intención, esa identidad queda reservada
+para su aplicación integrada: otra venta manual, compra o ajuste no puede usarla.
+La comprobación previa valida también todos los medios mixtos, el titular de un
+crédito de cliente, datos de tarjeta en comprobantes manuales y dinero recibido
+en un medio sin aplicación. Estos errores se rechazan antes de llamar al proveedor,
+para no crear una aprobación externa por una solicitud local ya inválida.
+
 Las listas y acciones de pago o emisión fiscal están limitadas a la sucursal activa. Un administrador puede conciliar otro operador de esa sucursal; para resolver un documento de otra sucursal debe usar su contexto de terminal autorizado.
 
 | Estado | Interpretación |
@@ -66,3 +74,8 @@ dotnet test tests/PosRopa.Tests/PosRopa.Tests.csproj --configuration Release --f
 ```
 
 Se comprueban autorización con respuesta perdida y reinicio, una sola venta al repetir, aprobación antes de fallo local de stock, aplicación posterior sin otro cobro, reversión incierta y consulta, rechazo fiscal conservando venta, corrección por revisión, consulta fiscal sin duplicar envío, restricción de simuladores a demo, política fiscal estricta, permisos, petición cambiada, dos intenciones para una venta y rechazo de una referencia que contiene un número de tarjeta. La conexión real a terminal, adquirente, autoridad fiscal y sus certificaciones quedan pendientes.
+
+`CoreAuditTests` añade colisiones de identificador entre módulos, reserva de la
+identidad de venta integrada y rechazo de crédito ajeno o datos privados antes
+de la autorización. Sus proveedores siguen siendo simulados y no certifican
+un adquirente real.

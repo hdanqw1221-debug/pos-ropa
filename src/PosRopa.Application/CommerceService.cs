@@ -9,13 +9,18 @@ namespace PosRopa.Application;
 public sealed partial class PosService
 {
     private T Mutate<T>(string permission, string kind, Guid operationId, object request,
-        Func<IPosData, UserAccount, T> change) where T : class
+        Func<IPosData, UserAccount, T> change, string? additionalPermission = null) where T : class
     {
         if (operationId == Guid.Empty) throw new PosException("operation_required", "La operación necesita un identificador estable.");
         var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(request))));
         lock (_gate) return store.Write(data =>
         {
             var actor = Require(data, permission);
+            if (additionalPermission is not null) Require(data, additionalPermission);
+            if (data.GetInventoryOperation(operationId) is not null)
+                throw new PosException("operation_conflict", "Ese identificador ya pertenece a una operación de inventario. Conserva un identificador distinto para cada solicitud.");
+            if (kind != "venta.integrada.confirmada" && data.ListState<IntegratedPaymentRecord>("integrated-payment").Any(payment => payment.SaleOperationId == operationId))
+                throw new PosException("payment_sale_conflict", "Ese identificador está reservado para una venta con pago integrado. Consulta o compensa su autorización antes de otra operación.");
             var previous = data.GetOperation(operationId);
             T result;
             if (previous is not null)
@@ -54,14 +59,25 @@ public sealed partial class PosService
     private static void Positive(long amount) { if (amount <= 0) throw new PosException("amount", "El importe debe ser mayor que cero."); }
     private static void Quantity(int amount) { if (amount is < 1 or > 1000000) throw new PosException("quantity", "La cantidad debe estar entre 1 y 1000000."); }
 
-    public void SaveCommercePolicy(CommercePolicy policy, IReadOnlyList<TaxRule> taxes)
+    public void SaveCommercePolicy(CommercePolicy policy, IReadOnlyList<TaxRule> taxes) => SaveCommercePolicyCore(policy, taxes, false);
+
+    /// <summary>Guarda política general e impuestos preservando los parámetros de fidelización vigentes en la misma transacción.</summary>
+    public void SaveGeneralCommercePolicy(CommercePolicy policy, IReadOnlyList<TaxRule> taxes) => SaveCommercePolicyCore(policy, taxes, true);
+
+    private void SaveCommercePolicyCore(CommercePolicy policy, IReadOnlyList<TaxRule> taxes, bool preserveLoyalty)
     {
-        if (policy.ReturnDays is < 0 or > 3650 || policy.MaximumDiscountBasisPoints is < 0 or > 10000 || policy.CloseDifferenceLimitMinor < 0 ||
-            taxes.Any(tax => tax.BasisPoints is < 0 or > 10000 || !Enum.IsDefined(tax.Mode)) || taxes.Select(tax => tax.Profile).Distinct(StringComparer.Ordinal).Count() != taxes.Count)
+        if (policy is null || taxes is null || taxes.Count > 100 || policy.ReturnDays is < 0 or > 3650 || policy.MaximumDiscountBasisPoints is < 0 or > 10000 || policy.CloseDifferenceLimitMinor < 0 ||
+            policy.LoyaltySpendMinorPerPoint is <= 0 || policy.LoyaltyCreditMinorPerPoint is <= 0 or > long.MaxValue / 1_000_000 ||
+            taxes.Any(tax => tax is null || string.IsNullOrWhiteSpace(tax.Profile) || tax.Profile.Length > 80 || tax.BasisPoints is < 0 or > 10000 || !Enum.IsDefined(tax.Mode)) || taxes.Select(tax => tax.Profile).Distinct(StringComparer.Ordinal).Count() != taxes.Count)
             throw new PosException("validation", "Revisa los límites e impuestos de la política.");
         lock (_gate) store.Write(data =>
         {
             var actor = Require(data, Permissions.SettingsManage);
+            if (preserveLoyalty)
+            {
+                var current = Policy(data);
+                policy = policy with { LoyaltyEnabled = current.LoyaltyEnabled, LoyaltySpendMinorPerPoint = current.LoyaltySpendMinorPerPoint, LoyaltyCreditMinorPerPoint = current.LoyaltyCreditMinorPerPoint };
+            }
             data.SaveState("policy", Guid.Empty, policy);
             data.SetSetting("commerce.taxes", JsonSerializer.Serialize(taxes));
             data.AddAudit(Event(actor.Id, data.GetProfile(), "politica.guardada", "Política comercial e impuestos actualizados", null));
@@ -88,7 +104,7 @@ public sealed partial class PosService
         Quantity(promotion.MinimumQuantity);
         if (promotion.DiscountBasisPoints is < 0 or > 10000 || promotion.ToUtc <= promotion.FromUtc || promotion.FixedDiscountMinor < 0 ||
             promotion.DiscountBasisPoints > 0 && promotion.FixedDiscountMinor > 0 || promotion.MaximumDiscountMinor is < 0 || promotion.MaximumApplications is < 1 or > 1000 ||
-            promotion.Combo is { } parts && (parts.Count is < 2 or > 50 || parts.Any(part => part.Quantity is < 1 or > 1000000) || parts.Select(part => part.VariantId).Distinct().Count() != parts.Count))
+            promotion.Combo is { } parts && (parts.Count is < 2 or > 50 || parts.Any(part => part is null || part.Quantity is < 1 or > 1000000) || parts.Select(part => part.VariantId).Distinct().Count() != parts.Count))
             throw new PosException("validation", "Promoción inválida: revisa fechas, importe o porcentaje, combo y límites.");
         lock (_gate) store.Write(data =>
         {
@@ -116,7 +132,7 @@ public sealed partial class PosService
     }
     private SaleQuote QuoteCore(IPosData data, UserAccount actor, SaleRequest request)
     {
-        if (request.Lines is null || request.Payments is null) throw new PosException("cart", "Faltan las líneas o los pagos del carrito.");
+        if (request is null || request.Lines is null || request.Payments is null || request.Lines.Any(line => line is null) || request.Payments.Any(payment => payment is null)) throw new PosException("cart", "Faltan las líneas o los pagos del carrito.");
         if (request.Lines.Count is < 1 or > 500 || request.Lines.Select(line => line.VariantId).Distinct().Count() != request.Lines.Count)
             throw new PosException("cart", "Agrega entre 1 y 500 variantes distintas al carrito.");
         foreach (var line in request.Lines) Quantity(line.Quantity);
@@ -144,6 +160,24 @@ public sealed partial class PosService
         }
         var lines = new List<SaleLine>(); long manualDiscountTotal = 0;
         var automatic = layaway is null ? CalculatePromotions(request, catalog, periods, promotions, now) : new Dictionary<Guid, (long Amount, string Name)>();
+        DiscountGrant? grant = null;
+        UserAccount? approver = null;
+        if (request.DiscountApproval is { } approval)
+        {
+            lock (_gate)
+            {
+                if (!_discountAuthorizations.TryGetValue(approval.AuthorizationId, out grant) || grant.ExpiresUtc <= now ||
+                    grant.ConsumedBySaleOperationId is Guid consumed && consumed != request.OperationId ||
+                    grant.ApproverUserId != approval.ApproverUserId || !string.Equals(grant.Reason, approval.Reason, StringComparison.Ordinal))
+                    throw new PosException("discount_approval", "La autorización de descuento venció o no corresponde a esta solicitud.");
+            }
+            approver = data.GetUser(grant.ApproverUserId);
+            if (approver is null || !approver.Active || approver.SecurityStamp != grant.SecurityStamp ||
+                (approver.LockoutUntilUtc is { } lockedUntil && lockedUntil > now) ||
+                !data.CanUseTerminal(approver.Id) || !data.HasPermission(approver.Role, Permissions.Discount))
+                throw new PosException("discount_approval", "El supervisor autorizador ya no está vigente en esta terminal.");
+        }
+        var hasApprovedOverride = grant is not null && approver is not null;
         foreach (var input in request.Lines)
         {
             Quantity(input.Quantity);
@@ -158,8 +192,8 @@ public sealed partial class PosService
             var promo = promotion.Amount;
             var manual = checked(input.DiscountMinor + MoneyMath.Round((decimal)(subtotal - promo) * input.DiscountBasisPoints / 10000m));
             manualDiscountTotal = checked(manualDiscountTotal + manual);
-            if (manual > 0 && !data.HasPermission(actor.Role, Permissions.Discount)) throw new PosException("permission_denied", "Un supervisor debe aplicar el descuento.");
-            if (manual > (decimal)subtotal * Policy(data).MaximumDiscountBasisPoints / 10000m) throw new PosException("discount_limit", "El descuento supera el límite configurado. Ajusta la política con autorización.");
+            if (manual > 0 && !hasApprovedOverride && !data.HasPermission(actor.Role, Permissions.Discount)) throw new PosException("permission_denied", "Un supervisor debe aplicar el descuento.");
+            if (manual > (decimal)subtotal * Policy(data).MaximumDiscountBasisPoints / 10000m && !hasApprovedOverride) throw new PosException("discount_limit", "El descuento supera el límite configurado. Ajusta la política con autorización.");
             var remaining = subtotal - promo - manual;
             if (remaining < 0) throw new PosException("discount", "El descuento supera el precio.");
             var tax = taxes.SingleOrDefault(rule => rule.Profile == item.Variant.TaxProfile);
@@ -169,11 +203,11 @@ public sealed partial class PosService
                 item.Variant.TaxProfile, tax?.Mode ?? TaxMode.Exempt, tax?.BasisPoints ?? 0, promotion.Name ?? "", item.Variant.Size, item.Variant.Color));
         }
         var global = checked(request.GlobalDiscountMinor + MoneyMath.Round((decimal)lines.Sum(line => line.TotalMinor) * request.GlobalDiscountBasisPoints / 10000m));
-        if (global > 0 && !data.HasPermission(actor.Role, Permissions.Discount)) throw new PosException("permission_denied", "Un supervisor debe aplicar el descuento global.");
-        if (global > (decimal)lines.Sum(line => line.TotalMinor) * Policy(data).MaximumDiscountBasisPoints / 10000m) throw new PosException("discount_limit", "El descuento global supera el límite configurado.");
+        if (global > 0 && !hasApprovedOverride && !data.HasPermission(actor.Role, Permissions.Discount)) throw new PosException("permission_denied", "Un supervisor debe aplicar el descuento global.");
+        if (global > (decimal)lines.Sum(line => line.TotalMinor) * Policy(data).MaximumDiscountBasisPoints / 10000m && !hasApprovedOverride) throw new PosException("discount_limit", "El descuento global supera el límite configurado.");
         var allocations = MoneyMath.Allocate(global, lines.Select(line => line.TotalMinor).ToArray());
         var originalSum = lines.Sum(line => checked(line.UnitPriceMinor * line.Quantity));
-        if (manualDiscountTotal + global > (decimal)originalSum * Policy(data).MaximumDiscountBasisPoints / 10000m)
+        if (manualDiscountTotal + global > (decimal)originalSum * Policy(data).MaximumDiscountBasisPoints / 10000m && !hasApprovedOverride)
             throw new PosException("discount_limit", "Los descuentos combinados superan el límite configurado.");
         for (var index = 0; index < lines.Count; index++)
         {
@@ -191,7 +225,8 @@ public sealed partial class PosService
     }
 
     private static Dictionary<Guid, (long Amount, string Name)> CalculatePromotions(SaleRequest request,
-        IReadOnlyList<CatalogEntry> catalog, IReadOnlyList<PricePeriod> periods, IReadOnlyList<PromotionRule> promotions, DateTimeOffset now)
+        IReadOnlyList<CatalogEntry> catalog, IReadOnlyList<PricePeriod> periods, IReadOnlyList<PromotionRule> promotions, DateTimeOffset now
+    )
     {
         var active = catalog.Where(item => item.Product.Active && item.Variant.Active).ToDictionary(item => item.Variant.Id);
         var prices = request.Lines.ToDictionary(line => line.VariantId, line => periods.SingleOrDefault(period => period.VariantId == line.VariantId && period.FromUtc <= now && now < period.ToUtc)?.PriceMinor ?? active.GetValueOrDefault(line.VariantId)?.Variant.PriceMinor ?? 0);
@@ -235,6 +270,37 @@ public sealed partial class PosService
         return Enumerable.Range(0, request.Lines.Count).ToDictionary(index => request.Lines[index].VariantId, index => (discounts[index], names[index] ?? ""));
     }
 
+    /// <summary>Autoriza con credenciales de supervisor un descuento sin guardar contraseñas.</summary>
+    /// <param name="command">Usuario, contraseña y motivo del descuento.</param>
+    /// <returns>Token temporal auditado ligado al supervisor y al motivo.</returns>
+    public DiscountApproval AuthorizeSupervisorDiscount(DiscountAuthorizationCommand command)
+    {
+        if (command is null) throw new PosException("validation", "Faltan las credenciales de autorización.");
+        var reason = Required(command.Reason, "motivo de descuento", 200);
+        UserAccount actor;
+        lock (_gate) actor = store.Read(data => Require(data, Permissions.Sell));
+        var supervisor = Authenticate(command.Username, command.Password);
+        lock (_gate)
+        {
+            store.Write(data =>
+            {
+                var currentActor = Require(data, Permissions.Sell);
+                if (currentActor.Id != actor.Id) throw new PosException("session_expired", "La sesión cambió durante la autorización.");
+                var fresh = data.GetUser(supervisor.Id) ?? throw new PosException("invalid_credentials", InvalidCredentials);
+                if (!fresh.Active || fresh.SecurityStamp != supervisor.SecurityStamp || !data.CanUseTerminal(fresh.Id) || !data.HasPermission(fresh.Role, Permissions.Discount))
+                    throw new PosException("permission_denied", "El usuario indicado no tiene permiso vigente para autorizar descuentos en esta terminal.");
+                data.AddAudit(Event(currentActor.Id, data.GetProfile(), "descuento.credencial_autorizada", $"Autorizado por {fresh.DisplayName} ({fresh.Username}): {reason}", fresh.Id.ToString()));
+                return true;
+            });
+            var now = _clock.GetUtcNow();
+            foreach (var expired in _discountAuthorizations.Where(pair => pair.Value.ExpiresUtc <= now).Select(pair => pair.Key).ToArray())
+                _discountAuthorizations.Remove(expired);
+            var id = Guid.NewGuid();
+            _discountAuthorizations[id] = new(supervisor.Id, supervisor.SecurityStamp, supervisor.DisplayName, reason, now.AddMinutes(30));
+            return new(id, supervisor.Id, supervisor.DisplayName, reason);
+        }
+    }
+
     /// <summary>Confirma venta, pagos, inventario, saldos y caja en una transacción idempotente.</summary>
     /// <param name="request">OperationId durable, cantidades enteras e importes en unidades menores de la moneda configurada.</param>
     /// <returns>Ticket confirmado y su instantánea; los costos se ocultan cuando falta el permiso.</returns>
@@ -249,11 +315,16 @@ public sealed partial class PosService
     public SaleRecord ConfirmSale(SaleRequest request)
     {
         var sale = Mutate(Permissions.Sell, "venta.confirmada", request.OperationId, request, (data, actor) => ConfirmSaleCore(data, actor, request));
+        if (request.DiscountApproval is { } approval)
+            lock (_gate)
+                if (_discountAuthorizations.TryGetValue(approval.AuthorizationId, out var grant) && grant.ConsumedBySaleOperationId is null)
+                    _discountAuthorizations[approval.AuthorizationId] = grant with { ConsumedBySaleOperationId = request.OperationId };
         TryAutomaticSaleEffects(sale.Id); return sale;
     }
 
     private SaleRecord ConfirmSaleCore(IPosData data, UserAccount actor, SaleRequest request, bool integratedAuthorized = false)
     {
+        EnsureTenderKindsEnabled(data, request.Payments.Select(payment => payment.Kind));
         if (!Policy(data).AllowFiscalPending)
             throw new PosException("fiscal_profile_required", "Este perfil exige emisión fiscal previa; configura un proveedor fiscal certificado antes de cobrar.");
         var shift = OpenShiftFor(data, actor);
@@ -290,15 +361,27 @@ public sealed partial class PosService
             AddCash(data, actor, shift, request.OperationId, saleId, input.Kind, input.AppliedMinor, "venta", "Cobro de venta", reference);
         }
         if (layaway is not null && layaway.DepositedMinor > 0) payments.Add(new(TenderKind.Deposit, layaway.DepositedMinor, 0, 0, layaway.Id.ToString()));
+        var approvalRecord = request.DiscountApproval is { } app
+            ? new DiscountApproval(app.AuthorizationId, app.ApproverUserId, data.GetUser(app.ApproverUserId)?.DisplayName ?? app.ApproverName, app.Reason)
+            : null;
         var sale = new SaleRecord(saleId, request.OperationId, $"V-{data.NextNumber("sale", profile.BranchId):00000000}", _clock.GetUtcNow(), shift.BusinessDate,
             actor.Id, profile.BranchId, profile.RegisterId, profile.TerminalId, shift.Id, request.LocationId, request.CustomerId,
-            profile.CurrencyCode, profile.CurrencyScale, quote.Lines, payments, quote.TotalMinor, request.LayawayId, request.ExchangeId);
+            profile.CurrencyCode, profile.CurrencyScale, quote.Lines, payments, quote.TotalMinor, request.LayawayId, request.ExchangeId,
+            profile.StoreName, profile.BranchName, profile.RegisterName, actor.DisplayName, profile.TimeZoneId, approvalRecord);
         foreach (var line in sale.Lines)
             data.ApplyStockMovement(new(Guid.NewGuid(), request.OperationId, line.VariantId, request.LocationId, InventoryCondition.Salable,
                 -line.Quantity, layaway is null ? 0 : -line.Quantity, 0, line.UnitCostMicros, false, "venta", "Salida por venta", sale.Id.ToString(), _clock.GetUtcNow(), actor.Id, profile.BranchId));
         data.SaveState("sale", sale.Id, sale, true);
+        if (approvalRecord is not null)
+            data.AddAudit(Event(actor.Id, profile, "descuento.autorizado",
+                $"Descuento solicitado por {actor.DisplayName} ({actor.Username}) y autorizado por {approvalRecord.ApproverName}: {approvalRecord.Reason}", sale.Id.ToString()) with { OperationId = request.OperationId });
         if (layaway is not null) data.SaveState("layaway", layaway.Id, layaway with { Status = LayawayStatus.Completed, SaleId = sale.Id });
-        if (request.CustomerId is Guid customer) data.SaveState("loyalty", sale.Id, new LoyaltyEntry(Guid.NewGuid(), customer, sale.Id, checked((int)Math.Min(int.MaxValue, sale.TotalMinor / (100 * CatalogRules.Factor(profile.CurrencyScale)))), _clock.GetUtcNow(), "Puntos por venta"), true);
+        if (request.CustomerId is Guid customer)
+        {
+            var loyalty = EffectiveLoyaltyPolicy(data);
+            var points = loyalty.Enabled ? checked((int)Math.Min(int.MaxValue, sale.TotalMinor / loyalty.SpendMinorPerPoint)) : 0;
+            data.SaveState("loyalty", sale.Id, new LoyaltyEntry(Guid.NewGuid(), customer, sale.Id, points, _clock.GetUtcNow(), loyalty.Enabled ? "Puntos por venta" : "Programa de fidelización desactivado"), true);
+        }
         data.SaveState("print", sale.Id, new PrintJob(sale.Id, sale.Id, actor.Id, _clock.GetUtcNow(), false, "Original", Policy(data).AutoPrintTickets ? "Ready" : "Available", 0, ""), true);
         if (Policy(data).AutoOpenDrawerOnCash && payments.Any(payment => payment.Kind == TenderKind.Cash && payment.AppliedMinor > 0))
         {
@@ -323,6 +406,54 @@ public sealed partial class PosService
         });
     }
     public SaleRecord? FindSaleByNumber(string number) => ListSales().SingleOrDefault(sale => sale.Number.Equals(number.Trim(), StringComparison.OrdinalIgnoreCase) || sale.Id.ToString().Equals(number.Trim(), StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>Lista las devoluciones registradas en la sucursal del perfil actual.</summary>
+    /// <returns>Devoluciones ordenadas de la más reciente a la más antigua sin costos si falta permiso.</returns>
+    public IReadOnlyList<ReturnRecord> ListReturns()
+    {
+        lock (_gate) return store.Read(data =>
+        {
+            var actor = Require(data, Permissions.Sell);
+            var branchId = data.GetProfile()!.BranchId;
+            var sales = data.ListState<SaleRecord>("sale").ToDictionary(item => item.Id, item => item.BranchId);
+            return data.ListState<ReturnRecord>("return")
+                .Where(item => sales.TryGetValue(item.SaleId, out var saleBranch) && saleBranch == branchId)
+                .OrderByDescending(item => item.OccurredUtc)
+                .Select(item => ProtectResult(data, actor, item))
+                .ToArray();
+        });
+    }
+
+    /// <summary>Consulta los movimientos financieros de un turno autorizado de esta caja.</summary>
+    /// <param name="shiftId">Identificador del turno.</param>
+    /// <returns>Movimientos con operador y documento enlazado ordenados del más reciente al más antiguo.</returns>
+    public IReadOnlyList<ShiftCashEntryView> GetShiftCashEntries(Guid shiftId)
+    {
+        lock (_gate) return store.Read(data =>
+        {
+            var actor = Require(data, Permissions.CashClose);
+            var shift = Find<ShiftRecord>(data, "shift", shiftId);
+            if (shift.RegisterId != data.GetProfile()!.RegisterId || (shift.UserId != actor.Id && !data.HasPermission(actor.Role, Permissions.CashMove)))
+                throw new PosException("forbidden", "El turno pertenece a otra caja o a otro operador sin permiso de supervisión.");
+            var sales = data.ListState<SaleRecord>("sale").ToDictionary(item => item.Id, item => item.Number);
+            var returns = data.ListState<ReturnRecord>("return").ToDictionary(item => item.Id, item => item.Number);
+            var layaways = data.ListState<LayawayRecord>("layaway").ToDictionary(item => item.Id, item => "A-" + item.Id.ToString("N")[..8]);
+            var balances = data.ListState<BalanceRecord>("balance").ToDictionary(item => item.Id, item => item.Code);
+            return data.ListState<CashEntry>("cash")
+                .Where(entry => entry.ShiftId == shift.Id)
+                .OrderByDescending(entry => entry.OccurredUtc).ThenByDescending(entry => entry.Id)
+                .Select(entry =>
+                {
+                    var doc = sales.GetValueOrDefault(entry.DocumentId)
+                        ?? returns.GetValueOrDefault(entry.DocumentId)
+                        ?? layaways.GetValueOrDefault(entry.DocumentId)
+                        ?? balances.GetValueOrDefault(entry.DocumentId)
+                        ?? entry.Reference;
+                    var operatorName = data.GetUser(entry.UserId)?.DisplayName ?? entry.UserId.ToString();
+                    return new ShiftCashEntryView(entry, operatorName, doc);
+                }).ToArray();
+        });
+    }
 
     public ShiftRecord OpenShift(Guid operationId, long openingMinor) => Mutate(Permissions.Sell, "caja.abierta", operationId, new { operationId, openingMinor }, (data, actor) =>
     {
@@ -371,7 +502,7 @@ public sealed partial class PosService
             var all = data.ListState<CashCount>("count");
             return data.ListState<ShiftRecord>("shift").Where(shift => shift.RegisterId == data.GetProfile()!.RegisterId && (shift.UserId == actor.Id || data.HasPermission(actor.Role, Permissions.CashMove))).OrderByDescending(shift => shift.OpenedUtc).Select(shift =>
             {
-                var counts = all.Where(count => count.ShiftId == shift.Id).OrderBy(count => count.OccurredUtc).ToArray();
+                var counts = all.Where(count => count.ShiftId == shift.Id).OrderBy(count => count.Revision ?? 0).ThenBy(count => count.OccurredUtc).ThenBy(count => count.Id).ToArray();
                 long? expected = counts.Length > 0 ? shift.ExpectedMinor ?? Expected(data, shift) : null;
                 return new ShiftView(shift, expected, counts.Length > 0 ? counts[^1].CountedMinor - expected : null, counts);
             }).ToArray();
@@ -389,7 +520,8 @@ public sealed partial class PosService
     {
         if (countedMinor < 0) throw new PosException("amount", "El conteo no puede ser negativo.");
         var shift = OpenShiftFor(data, actor);
-        var count = new CashCount(Guid.NewGuid(), shift.Id, actor.Id, _clock.GetUtcNow(), countedMinor, CatalogRules.Text(denominations, "denominaciones", 2000, false), CatalogRules.Text(reason, "motivo", 200, false));
+        var revision = checked(data.ListState<CashCount>("count").Where(item => item.ShiftId == shift.Id).Select(item => item.Revision ?? 0).DefaultIfEmpty().Max() + 1);
+        var count = new CashCount(Guid.NewGuid(), shift.Id, actor.Id, _clock.GetUtcNow(), countedMinor, CatalogRules.Text(denominations, "denominaciones", 2000, false), CatalogRules.Text(reason, "motivo", 200, false), ShiftLedgerVersion(data, shift.Id), revision);
         data.SaveState("count", count.Id, count, true); return count;
     });
     /// <summary>Cierra el turno después de un conteo persistido, serializado con cualquier venta concurrente.</summary>
@@ -401,12 +533,12 @@ public sealed partial class PosService
     public ShiftRecord CloseShift(Guid operationId, Guid countId, string reason) => Mutate(Permissions.CashClose, "caja.cerrada", operationId, new { operationId, countId, reason }, (data, actor) =>
     {
         var shift = OpenShiftFor(data, actor); var count = Find<CashCount>(data, "count", countId);
-        if (count.ShiftId != shift.Id) throw new PosException("count", "El conteo pertenece a otro turno.");
+        ValidateCurrentShiftCount(data, shift, count);
         var expected = Expected(data, shift); var diff = checked(count.CountedMinor - expected);
         if (diff != 0) reason = Required(reason, "motivo de diferencia", 200);
         if (Math.Abs((decimal)diff) > Policy(data).CloseDifferenceLimitMinor && !data.HasPermission(actor.Role, Permissions.CashMove)) throw new PosException("close_approval", "La diferencia requiere un supervisor con permiso de movimientos de caja.");
         var closed = shift with { ClosedUtc = _clock.GetUtcNow(), CountedMinor = count.CountedMinor, ExpectedMinor = expected, CloseReason = reason };
-        data.SaveState("shift", shift.Id, closed); return closed;
+        data.SaveState("shift", shift.Id, closed); FreezeShiftClosureSnapshot(data, closed); return closed;
     });
 
     /// <summary>Reembolsa tramos históricos acumulativos y repone la condición seleccionada de forma atómica.</summary>
@@ -421,7 +553,7 @@ public sealed partial class PosService
         if (sale.BranchId != profile.BranchId) throw new PosException("forbidden", "El ticket pertenece a otra sucursal.");
         var reason = Required(request.Reason, "motivo de devolución", 200);
         if (_clock.GetUtcNow() > sale.OccurredUtc.AddDays(Policy(data).ReturnDays)) throw new PosException("return_window", "La venta está fuera del plazo de devolución configurado.");
-        if (request.Lines.Count == 0 || request.Lines.Select(line => line.SaleLineId).Distinct().Count() != request.Lines.Count) throw new PosException("return_lines", "Selecciona líneas distintas para devolver.");
+        if (request.Lines is null || request.Lines.Count is < 1 or > 500 || request.Lines.Any(line => line is null) || request.Lines.Select(line => line.SaleLineId).Distinct().Count() != request.Lines.Count) throw new PosException("return_lines", "Selecciona entre una y 500 líneas distintas para devolver.");
         if (request.RefundKind is not (TenderKind.Cash or TenderKind.ManualCard or TenderKind.Transfer or TenderKind.StoreCredit)) throw new PosException("refund", "Selecciona efectivo, comprobante externo o crédito de tienda.");
         var reference = PaymentReference(request.Reference, request.RefundKind);
         if (request.RefundKind is TenderKind.ManualCard or TenderKind.Transfer && reference.Length == 0) throw new PosException("refund_reference", "Registra el comprobante de la devolución externa ya realizada.");

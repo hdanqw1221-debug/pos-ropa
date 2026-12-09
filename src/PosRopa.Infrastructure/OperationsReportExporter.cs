@@ -8,19 +8,25 @@ namespace PosRopa.Infrastructure;
 /// <summary>Exporta los mismos importes del informe autorizado, sin recalcular precios ni costos del catálogo.</summary>
 public sealed class OperationsReportExporter
 {
-    public void Write(string path, OperationsReport report, InventoryReport? inventory = null, IReadOnlyList<PurchaseReportRow>? purchases = null)
+    public void Write(string path, OperationsReport report, InventoryReport? inventory = null, IReadOnlyList<PurchaseReportRow>? purchases = null,
+        IReadOnlyList<ShiftReportRow>? shifts = null, ReportGrouping? grouping = null)
     {
         var extension = Path.GetExtension(path).ToLowerInvariant();
         var rows = Rows(report).ToArray();
         var inventoryRows = inventory is null ? [] : InventoryRows(inventory).ToArray();
         var purchaseRows = purchases is null ? [] : PurchaseRows(purchases, report.Scale).ToArray();
-        if (extension == ".pdf") { WritePdf(path, rows.Concat(inventoryRows).Concat(purchaseRows)); return; }
+        var shiftRows = shifts is null ? [] : ShiftRows(shifts, report.Scale).ToArray();
+        var groupRows = grouping is null ? [] : GroupRows(report, grouping.Value).ToArray();
+        var allRows = rows.Concat(inventoryRows).Concat(purchaseRows).Concat(shiftRows).Concat(groupRows);
+        if (extension == ".pdf") { WritePdf(path, allRows); return; }
         if (extension == ".xlsx")
         {
             using var book = new XLWorkbook();
             WriteSheet("Operación", rows);
             if (inventoryRows.Length > 0) WriteSheet("Inventario", inventoryRows);
             if (purchaseRows.Length > 0) WriteSheet("Compras", purchaseRows);
+            if (shiftRows.Length > 0) WriteSheet("Cierres", shiftRows);
+            if (groupRows.Length > 0) WriteSheet("Agrupado", groupRows);
             book.SaveAs(path); return;
             void WriteSheet(string name, string[][] data)
             {
@@ -31,7 +37,7 @@ public sealed class OperationsReportExporter
         }
         if (extension != ".csv") throw new ArgumentException("Extensiones admitidas: .csv, .xlsx y .pdf.", nameof(path));
         using var writer = new StreamWriter(path, false, new UTF8Encoding(true));
-        foreach (var row in rows.Concat(inventoryRows).Concat(purchaseRows)) writer.WriteLine(string.Join(',', row.Select(Csv)));
+        foreach (var row in allRows) writer.WriteLine(string.Join(',', row.Select(Csv)));
     }
     private static string Csv(string value)
     {
@@ -43,8 +49,10 @@ public sealed class OperationsReportExporter
     {
         string Money(decimal value) => (value / Domain.CatalogRules.Factor(report.Scale)).ToString($"F{report.Scale}", CultureInfo.InvariantCulture);
         yield return ["Período", report.Filter.From.ToString("yyyy-MM-dd"), report.Filter.To.ToString("yyyy-MM-dd"), "Moneda", report.Currency, "Cajero", report.Filter.CashierId?.ToString() ?? "Todos"];
-        yield return ["Tipo", "Documento", "Fecha operativa", "ID origen", "SKU", "Cantidad", "Neto", "Impuesto", "Total", "Costo", "Bruto sin impuesto", "Descuento etiqueta", "Categoría", "Talla", "Color"];
-        foreach (var line in report.Lines) yield return [line.Kind, line.Number, line.BusinessDate.ToString("yyyy-MM-dd"), line.DocumentId.ToString(), line.Sku, line.Quantity.ToString(CultureInfo.InvariantCulture), Money(line.NetMinor), Money(line.TaxMinor), Money(line.TotalMinor), line.CostMinor is decimal cost ? Money(cost) : "Restringido", Money(line.GrossNetMinor), Money(line.DiscountMinor), line.Category, line.Size, line.Color];
+        yield return ["Tipo", "Documento", "Fecha operativa", "ID origen", "SKU", "Cantidad", "Neto", "Impuesto", "Total", "Costo", "Bruto sin impuesto", "Descuento etiqueta", "Categoría", "Talla", "Color", "Descuento sin impuesto", "Cajero"];
+        foreach (var line in report.Lines) yield return [line.Kind, line.Number, line.BusinessDate.ToString("yyyy-MM-dd"), line.DocumentId.ToString(), line.Sku, line.Quantity.ToString(CultureInfo.InvariantCulture), Money(line.NetMinor), Money(line.TaxMinor), Money(line.TotalMinor), line.CostMinor is decimal cost ? Money(cost) : "Restringido", Money(line.GrossNetMinor), Money(line.DiscountMinor), line.Category, line.Size, line.Color, Money(line.NetDiscountMinor), line.Cashier];
+        yield return ["FILTROS", "Variante", report.Filter.VariantId?.ToString() ?? "Todas", "Producto", report.Filter.ProductId?.ToString() ?? "Todos", "Categoría", report.Filter.Category, "Talla", report.Filter.Size, "Color", report.Filter.Color, "Ubicación", report.Filter.LocationId?.ToString() ?? "Todas"];
+        yield return ["ALCANCE DE COBROS", "Período y cajero; los flujos de caja no se atribuyen a producto, talla, color ni ubicación de venta."];
         yield return ["RESUMEN", "Ventas", Money(report.SalesMinor), "Devoluciones", Money(report.ReturnsMinor), "Neto", Money(report.NetMinor), "Impuesto", Money(report.TaxMinor)];
         yield return ["COBROS", "Anticipos netos", Money(report.DepositsMinor), "Emisiones regalo", Money(report.GiftIssuesMinor)];
         yield return ["UNIDADES", "Vendidas", report.SoldUnits.ToString(CultureInfo.InvariantCulture), "Devueltas", report.ReturnedUnits.ToString(CultureInfo.InvariantCulture), "Bruto sin impuesto neto de devoluciones", Money(report.GrossNetMinor), "Descuento etiqueta neto", Money(report.DiscountsMinor)];
@@ -63,6 +71,19 @@ public sealed class OperationsReportExporter
     {
         yield return ["COMPRAS", "Proveedor", "UTC creación", "Estado", "SKU", "Pedido", "Recibido", "Devuelto", "Pendiente", "Costo unitario neto"];
         foreach (var row in rows) yield return [row.Id.ToString(), row.Supplier, row.CreatedUtc.ToString("O"), row.Status.ToString(), row.Sku, row.Ordered.ToString(CultureInfo.InvariantCulture), row.Received.ToString(CultureInfo.InvariantCulture), row.Returned.ToString(CultureInfo.InvariantCulture), row.Pending.ToString(CultureInfo.InvariantCulture), row.NetUnitCostMinor is decimal cost ? (cost / Domain.CatalogRules.Factor(scale)).ToString($"F{scale + 6}", CultureInfo.InvariantCulture) : "Restringido"];
+    }
+    private static IEnumerable<string[]> ShiftRows(IReadOnlyList<ShiftReportRow> shifts, int scale)
+    {
+        string Money(long minor) => (minor / Domain.CatalogRules.Factor(scale)).ToString($"F{scale}", CultureInfo.InvariantCulture);
+        yield return ["CIERRES", "Fecha operativa", "Cajero", "Caja", "Fondo", "Esperado", "Contado", "Diferencia", "Cierre UTC", "Motivo"];
+        foreach (var row in shifts) yield return [row.Id.ToString(), row.BusinessDate.ToString("yyyy-MM-dd"), row.Cashier, row.RegisterId.ToString(), Money(row.OpeningMinor), Money(row.ExpectedMinor), Money(row.CountedMinor), Money(row.DifferenceMinor), row.ClosedUtc.ToString("O"), row.Reason];
+    }
+    private static IEnumerable<string[]> GroupRows(OperationsReport report, ReportGrouping grouping)
+    {
+        string Money(decimal minor) => (minor / Domain.CatalogRules.Factor(report.Scale)).ToString($"F{report.Scale}", CultureInfo.InvariantCulture);
+        yield return ["AGRUPACIÓN", grouping.ToString(), "Moneda", report.Currency];
+        yield return ["Grupo", "Unidades netas", "Bruto sin impuesto", "Descuento etiqueta", "Descuento sin impuesto", "Neto sin impuesto", "Impuesto", "Total", "Costo", "Utilidad bruta"];
+        foreach (var row in ReportGroups.Create(report, grouping)) yield return [row.Group, row.Quantity.ToString(CultureInfo.InvariantCulture), Money(row.GrossNetMinor), Money(row.DiscountsMinor), Money(row.GrossNetMinor - row.NetMinor), Money(row.NetMinor), Money(row.TaxMinor), Money(row.TotalMinor), row.CostMinor is decimal cost ? Money(cost) : "Restringido", row.GrossProfitMinor is decimal profit ? Money(profit) : "Restringido"];
     }
     private static void WritePdf(string path, IEnumerable<string[]> rows)
     {

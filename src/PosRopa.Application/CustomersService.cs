@@ -65,6 +65,8 @@ public sealed partial class PosService
     public LayawayRecord AddLayawayDeposit(Guid operationId, Guid layawayId, long amountMinor,
         TenderKind kind = TenderKind.Cash, string reference = "") => Mutate(Permissions.CustomersManage, "apartado.abono", operationId, new { operationId, layawayId, amountMinor, kind, reference }, (data, actor) =>
     {
+        Require(data, Permissions.Sell);
+        EnsureTenderKindsEnabled(data, [kind]);
         Positive(amountMinor); var shift = OpenShiftFor(data, actor); var layaway = LayawayInBranch(data, layawayId);
         if (layaway.Status != LayawayStatus.Reserved || layaway.ExpiresUtc <= _clock.GetUtcNow() || amountMinor > layaway.RemainingMinor) throw new PosException("deposit", "El apartado ya no está vigente o el abono supera su saldo.");
         if (kind is not (TenderKind.Cash or TenderKind.ManualCard or TenderKind.Transfer)) throw new PosException("payment", "Medio de anticipo inválido.");
@@ -126,7 +128,7 @@ public sealed partial class PosService
     });
     public BalanceRecord? FindBalance(string code)
     {
-        lock (_gate) return store.Read(data => { Require(data, Permissions.Sell); return data.ListState<BalanceRecord>("balance").SingleOrDefault(balance => balance.Code == code.Trim()); });
+        lock (_gate) return store.Read(data => { Require(data, Permissions.Sell); var normalized = Required(code, "código de saldo", 40); return data.ListState<BalanceRecord>("balance").SingleOrDefault(balance => balance.Code == normalized); });
     }
     public BalanceRecord CancelBalance(Guid operationId, Guid balanceId, string reason) => Mutate(Permissions.Returns, "saldo.cancelado", operationId, new { operationId, balanceId, reason }, (data, actor) =>
     {
@@ -165,15 +167,23 @@ public sealed partial class PosService
     public BalanceRecord RedeemLoyalty(Guid operationId, Guid customerId, int points) => Mutate(Permissions.Discount, "fidelidad.canje", operationId, new { operationId, customerId, points }, (data, actor) =>
     {
         Quantity(points); Find<CustomerRecord>(data, "customer", customerId);
-        if (data.ListState<LoyaltyEntry>("loyalty").Where(entry => entry.CustomerId == customerId).Sum(entry => entry.Points) < points) throw new PosException("loyalty", "El cliente no tiene puntos suficientes.");
-        var entry = new LoyaltyEntry(Guid.NewGuid(), customerId, operationId, -points, _clock.GetUtcNow(), "Canje de puntos: un punto equivale a una unidad menor");
+        var policy = EffectiveLoyaltyPolicy(data);
+        if (!policy.Enabled) throw new PosException("loyalty_disabled", "El programa de fidelización está desactivado.");
+        if (data.ListState<LoyaltyEntry>("loyalty").Where(entry => entry.CustomerId == customerId).Sum(entry => (long)entry.Points) < points) throw new PosException("loyalty", "El cliente no tiene puntos suficientes.");
+        var entry = new LoyaltyEntry(Guid.NewGuid(), customerId, operationId, -points, _clock.GetUtcNow(), $"Canje de puntos: cada punto equivale a {policy.CreditMinorPerPoint} unidades menores");
         data.SaveState("loyalty", entry.Id, entry, true);
-        return NewBalance(data, actor, TenderKind.StoreCredit, customerId, points, operationId, operationId, "Canje de puntos");
+        return NewBalance(data, actor, TenderKind.StoreCredit, customerId, checked(points * policy.CreditMinorPerPoint), operationId, operationId, "Canje de puntos");
     });
 
     public SuspendedCart SuspendCart(Guid operationId, SaleRequestSnapshot request) => Mutate(Permissions.Sell, "carrito.suspendido", operationId, request, (data, actor) =>
     {
-        if (request.Lines.Count is < 1 or > 500) throw new PosException("cart", "El carrito debe contener entre 1 y 500 variantes.");
+        if (request is null || request.Lines is null || request.Lines.Count is < 1 or > 500 || request.Lines.Any(line => line is null) || request.Lines.Select(line => line.VariantId).Distinct().Count() != request.Lines.Count)
+            throw new PosException("cart", "El carrito debe contener entre 1 y 500 variantes distintas.");
+        if (!data.ListLocations().Any(item => item.Id == request.LocationId && item.BranchId == data.GetProfile()!.BranchId)) throw new PosException("forbidden", "La ubicación del carrito pertenece a otra sucursal.");
+        foreach (var line in request.Lines) Quantity(line.Quantity);
+        if (request.CustomerId is Guid customerId && !Find<CustomerRecord>(data, "customer", customerId).Active) throw new PosException("customer", "El cliente está inactivo.");
+        Quote(data, actor, new(operationId, request.LocationId, request.Lines.Select(line => new CartLine(line.VariantId, line.Quantity, line.DiscountMinor, line.DiscountBasisPoints)).ToArray(), [],
+            request.GlobalDiscountMinor, request.GlobalDiscountBasisPoints, request.CustomerId));
         var cart = new SuspendedCart(Guid.NewGuid(), actor.Id, _clock.GetUtcNow(), request);
         data.SaveState("cart", cart.Id, cart, true); return cart;
     });
@@ -192,7 +202,8 @@ public sealed partial class PosService
         if (cart.UserId != actor.Id) throw new PosException("forbidden", "El carrito pertenece a otro operador.");
         if (data.GetState<RecoveredCart>("cart-recovered", cartId) is not null) throw new PosException("cart_recovered", "El carrito ya fue recuperado. Revisa el borrador actual.");
         if (!data.ListLocations().Any(location => location.Id == cart.Request.LocationId && location.BranchId == data.GetProfile()!.BranchId)) throw new PosException("forbidden", "El carrito pertenece a otra sucursal.");
-        Quote(data, actor, new(operationId, cart.Request.LocationId, cart.Request.Lines.Select(line => new CartLine(line.VariantId, line.Quantity)).ToArray(), [], CustomerId: cart.Request.CustomerId));
+        Quote(data, actor, new(operationId, cart.Request.LocationId, cart.Request.Lines.Select(line => new CartLine(line.VariantId, line.Quantity, line.DiscountMinor, line.DiscountBasisPoints)).ToArray(), [],
+            cart.Request.GlobalDiscountMinor, cart.Request.GlobalDiscountBasisPoints, cart.Request.CustomerId));
         data.SaveState("cart-recovered", cartId, new RecoveredCart(cartId, _clock.GetUtcNow()), true); return cart;
     });
 }

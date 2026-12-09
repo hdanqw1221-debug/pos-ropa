@@ -1,0 +1,121 @@
+{
+  "Version": "0.4.0",
+  "Date": "2026-12-09",
+  "TimeZone": "America/Bogota",
+  "Repository": "https://github.com/hdanqw1221-debug/pos-ropa",
+  "OriginalPromptSha256": "1E2982BBDFA6D956AA6F9BBAF7A418D694875102AF81D6625745B44D87C79D7B",
+  "Projects": 8,
+  "SchemaVersion": 8,
+  "Build": {
+    "Configuration": "Release",
+    "LockedRestore": true,
+    "Errors": 0,
+    "Warnings": 0
+  },
+  "Tests": {
+    "Duration": "3m36s",
+    "Evidence": "artifacts/test-results/final.trx",
+    "Skipped": 0,
+    "Failed": 0,
+    "Passed": 263
+  },
+  "LocalWpf": {
+    "Status": "passed",
+    "Evidence": "artifacts/ui-final/resultado-ui.json",
+    "CheckCount": 110
+  },
+  "AdvancedWpf": {
+    "Status": true,
+    "BindingErrors": 0,
+    "Captures": 16,
+    "CheckCount": 28,
+    "Evidence": "artifacts/advanced-final-verify/resultado.json"
+  },
+  "Network": {
+    "Transport": "HTTP loopback de desarrollo; HTTPS de despliegue pendiente de certificado",
+    "Evidence": "artifacts/network-final/run-60f5b9f8b2684504ba4b5d1a5f83e5f9/resultado-red.json",
+    "Passed": 90
+  },
+  "RemoteWpf": {
+    "Status": true,
+    "BindingErrors": 0,
+    "Captures": 8,
+    "CheckCount": 67,
+    "Evidence": "artifacts/remote-workspace-final/resultado.json"
+  },
+  "Installer": {
+    "Package": "PosRopa-0.4.0-win-x64-Setup.exe",
+    "IntegrityManifest": "PosRopa-0.4.0-win-x64-Setup.json",
+    "Evidence": "artifacts/install-test-61225e5e051e4e9f89b541d3aabfd456/installer-results.json",
+    "Completed": true,
+    "CheckCount": 16,
+    "InitialWpfChecks": 110,
+    "UpdatedWpfChecks": 110,
+    "UpdateScope": "Dos versiones del paquete (0.4.0 a 0.4.1) con el mismo payload; migraciones se prueban en la suite de integracion.",
+    "Runtime": "10.0.11",
+    "SelfContained": true,
+    "Signed": false,
+    "CleanWindowsMachineVerified": false,
+    "DataPreservedAfterUpdateAndUninstall": true
+  },
+  "Performance": {
+    "Evidence": "artifacts/performance-final/rendimiento.json",
+    "Models": 100,
+    "Variants": 10000,
+    "Samples": 20,
+    "SeedMilliseconds": 18354.2918,
+    "Barcode": {
+      "MinMs": 86.5228,
+      "MedianMs": 111.8729,
+      "P95Ms": 216.5529,
+      "MaxMs": 229.9962
+    },
+    "Search": {
+      "MinMs": 112.5266,
+      "MedianMs": 153.31,
+      "P95Ms": 262.6268,
+      "MaxMs": 360.8183
+    },
+    "OS": "Microsoft Windows 10.0.17763",
+    "Runtime": ".NET 10.0.11",
+    "Architecture": "X64",
+    "Processors": 4,
+    "AvailableMemoryBytes": 8494841856,
+    "MeasuredUtc": "2026-12-09T15:11:45.6344325+00:00",
+    "Scope": "SQLite local; lectura de catálogo completa por consulta; no mide red ni hardware"
+  },
+  "PdfValidation": {
+    "Evidence": "artifacts/pdf-validation-final.json",
+    "Passed": true,
+    "Pages": 3,
+    "Parser": "pypdf strict",
+    "Sections": [
+      "Operaciones",
+      "Inventario",
+      "Compras"
+    ]
+  },
+  "DependencyAudit": {
+    "Evidence": "artifacts/dependency-audit-0.4.0.json",
+    "Projects": 8,
+    "VulnerabilitiesReturned": 0,
+    "Source": "https://api.nuget.org/v3/index.json",
+    "Date": "2026-12-08"
+  },
+  "OpenApi": {
+    "Document": "docs/openapi.json",
+    "Paths": 69,
+    "Schemas": 126,
+    "BrokenReferences": 0,
+    "Sha256": "E426CEC4564A837B11DF048972E2C0D87389CB08CF768393882778C5F733577D"
+  },
+  "PhysicalHardwareVerified": false,
+  "ExternalProviders": "Durable simulators only; real fiscal and payment certification pending",
+  "Pending": [
+    "Clean Windows machine",
+    "Physical scanner, printer and drawer",
+    "Production LAN and TLS certificate",
+    "Real payment/fiscal provider",
+    "Physical full disk and power interruption"
+  ]
+}

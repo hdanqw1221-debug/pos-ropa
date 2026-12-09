@@ -18,9 +18,9 @@ SHA256 Inno Setup 6.7.3:
 9C73C3BAE7ED48D44112A0F48E66742C00090BDB5BEF71D9D3C056C66E97B732
 ```
 
-El segundo comando publica la aplicación completa sin recorte de ensamblados a `artifacts/release/app`, usando objetos de construcción aislados en `artifacts/build-installer`. Antes de publicar limpia solamente el payload autorizado dentro de `artifacts/release`, para no conservar ensamblados retirados. El compilador incorpora ejecutables, bibliotecas, documentación y plantillas de `samples`.
+El segundo comando publica la aplicación completa sin recorte de ensamblados a `artifacts/release/app-0.5.0`, usando objetos de construcción aislados en `artifacts/build-installer`. Antes de publicar limpia solamente el payload autorizado dentro de `artifacts/release`, para no conservar ensamblados retirados. Si está en uso, detiene la publicación sin cerrar el POS. El compilador incorpora ejecutables, bibliotecas, documentación y plantillas de `samples`.
 
-La versión se toma de `Directory.Build.props`. Para la versión 0.3.0 el resultado es `artifacts/release/PosRopa-0.3.0-win-x64-Setup.exe`, acompañado por un JSON con versión, runtime, fuente del compilador, fecha UTC y SHA256 del paquete y ejecutable. Se puede fijar `-Version` y reutilizar un payload ya construido con `-SkipPublish`; `-AppId` se reserva para paquetes aislados de ensayo. Los [parámetros oficiales de ISCC](https://jrsoftware.org/inno-setup/documentation/topic_compilercmdline.htm) documentan la compilación del guion.
+La versión se toma de `Directory.Build.props`. Para la versión 0.5.0 el resultado es `artifacts/release/PosRopa-0.5.0-win-x64-Setup.exe`, acompañado por un JSON con versión, runtime, fuente del compilador, fecha UTC y SHA256 del paquete y ejecutable. Se puede fijar `-Version` y reutilizar un payload ya construido con `-SkipPublish`; `-AppId` se reserva para paquetes aislados de ensayo. Los [parámetros oficiales de ISCC](https://jrsoftware.org/inno-setup/documentation/topic_compilercmdline.htm) documentan la compilación del guion.
 
 El procedimiento y dependencias están fijados para repetir la construcción. No se afirma que dos empaquetados tengan bytes idénticos: metadatos y fechas del instalador pueden cambiar. El instalador generado actualmente no tiene firma Authenticode de POS Ropa; el JSON publica una huella de integridad, y no reemplaza un certificado del editor.
 
@@ -50,6 +50,13 @@ El guion establece Windows 10 de compilación 17763 como mínimo de instalación
 
 ## Actualizar y recuperar
 
+No es necesario importar la base para actualizar: conserva el usuario Windows,
+instala la nueva versión y abre el mismo acceso directo. La base y
+`%LOCALAPPDATA%\PosRopa\startup.json` permanecen fuera de los binarios. Si elegiste
+otra carpeta desde **Importar datos y respaldos → Usar esta carpeta al iniciar**,
+los siguientes accesos la respetan. La recuperación completa y el cambio de equipo
+se explican en [Actualizar sin perder datos](ACTUALIZAR_SIN_PERDER_DATOS.md).
+
 Antes de actualizar, crea un respaldo verificable desde **Operación** o el procedimiento de [Respaldo y recuperación](RESPALDO_Y_RECUPERACION.md), y cierra las instancias de esta instalación. Ejecuta la nueva versión con el mismo AppId y destino. El instalador no cierra automáticamente aplicaciones ni reinicia el equipo; si hay archivos bloqueados, resuelve ese bloqueo y repite sin eliminar datos.
 
 Los binarios se reemplazan dentro del directorio de programa. La base e imágenes están fuera de él y se conservan. Al abrir, `SqlitePosStore.Migrate` aplica migraciones conocidas en una transacción y comprueba las huellas de las ya aplicadas; rechaza versiones futuras, migraciones alteradas y retrocesos. Conservar una copia del instalador previo no permite abrir una base más nueva con ese programa: para volver se necesita una restauración probada del respaldo compatible en otra carpeta.
@@ -70,13 +77,13 @@ Con el payload final ya publicado:
 powershell -NoProfile -File scripts/test-installer.ps1
 ```
 
-El script crea `artifacts/install-test-<GUID>` y un AppId exclusivo. Compila paquetes de prueba 0.3.0 y 0.3.1 con el mismo payload para ensayar el cambio de versión del instalador, sin instalar en el destino habitual. Instala silenciosamente, comprueba ejecutable y registro propios, ejecuta el ensayo WPF de la aplicación instalada y guarda una copia de su base ya cerrada. Después actualiza, comprueba que base y copia conservan SHA256, ejecuta otro ensayo WPF y desinstala. Al terminar comprueba que el ejecutable y registro propios desaparecieron y que los datos se conservaron.
+El script crea `artifacts/install-test-<GUID>` y un AppId exclusivo. Compila paquetes de prueba a partir de la versión de `Directory.Build.props` (`0.5.0` y `0.5.1`) con el mismo payload para ensayar el cambio de versión del instalador, sin instalar en el destino habitual. Instala silenciosamente, comprueba ejecutable y registro propios, ejecuta el ensayo WPF de la aplicación instalada y guarda una copia de su base ya cerrada. Después actualiza, comprueba que base y copia conservan SHA256, ejecuta otro ensayo WPF y desinstala. Al terminar comprueba que el ejecutable y registro propios desaparecieron y que los datos se conservaron.
 
 La evidencia queda en `installer-results.json`, `install.log`, `update.log`, `uninstall.log` y las dos carpetas de ensayo WPF. El script no borra la evidencia ni mata la aplicación que el operador tenga abierta en otra ruta. Un fallo conserva las rutas y explica qué instalación de prueba quedó pendiente de desinstalar.
 
 La prueba demuestra instalación por usuario, ejecución del runtime incluido, actualización del registro y conservación de datos al actualizar y desinstalar. Usa dos versiones de paquete con el mismo payload; la migración entre esquemas reales se verifica aparte en la suite de integración. Todavía se requiere un ensayo en una máquina Windows limpia sin SDK, así como lector, impresora y cajón físicos. Ejecutar el paquete completo en el equipo de desarrollo no sustituye esas pruebas.
 
-El 8 de diciembre de 2026 el ensayo aislado final aprobó **16 verificaciones** de instalación, actualización y desinstalación, además de dos ejecuciones WPF de **46 controles** aprobadas de la aplicación instalada. La evidencia está en `artifacts/install-test-65276b3b5a464bbe874d2ff5f765e273/installer-results.json` y las subcarpetas `smoke-initial` y `smoke-updated`. Se verificó la retención por SHA256 de la base propia, su copia y el resultado del primer ensayo después de actualizar y desinstalar. La instalación de prueba y su registro quedaron retirados, conservando los datos y registros del ensayo.
+El 9 de diciembre de 2026 el ensayo aislado de la versión `0.5.0` aprobó **16 verificaciones** de instalación, actualización y desinstalación, además de dos ejecuciones WPF de **126 comprobaciones** aprobadas de la aplicación instalada. La evidencia está en `artifacts/install-test-40ffcb0d59aa4a54882765103490069e/installer-results.json` y las subcarpetas `smoke-initial` y `smoke-updated`. Se verificó la retención por SHA256 de la base propia, su copia y el resultado del primer ensayo después de actualizar y desinstalar. La instalación de prueba y su registro quedaron retirados, conservando los datos y registros del ensayo.
 
 ## Fuentes de las opciones silenciosas
 

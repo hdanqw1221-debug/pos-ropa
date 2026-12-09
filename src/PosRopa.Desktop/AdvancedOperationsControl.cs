@@ -5,6 +5,7 @@ using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
+using System.Windows.Input;
 using System.Windows.Media;
 using Microsoft.Win32;
 using PosRopa.Application;
@@ -62,11 +63,18 @@ public sealed class AdvancedOperationsControl : UserControl
     private readonly DataGrid _taxGrid = Grid(), _pricesGrid = Grid(), _promotionsGrid = Grid(), _countGrid = Grid(),
         _shiftGrid = Grid(), _denominationGrid = Grid(), _paymentsGrid = Grid(), _fiscalGrid = Grid();
     private readonly StackPanel _pricesGroup = new(), _promotionsGroup = new(), _fiscalGroup = new();
+    private readonly ScannerPreferencesStore _scannerPreferences;
+    private readonly ComboBox _scannerSuffix = Combo();
+    private readonly TextBox _scannerPrefix = Input(), _scannerDevice = Input(), _scannerTestInput = Input();
+    private readonly TextBlock _scannerTestResult = new() { TextWrapping = TextWrapping.Wrap, Foreground = new SolidColorBrush(Color.FromRgb(55, 87, 108)), Margin = new Thickness(0, 6, 0, 0) };
     private Button? _restoreButton, _planButton, _compensateButton, _retryPaymentButton;
+    private readonly TerminalManagementControl _terminalManagement;
+    private readonly ProductionReadinessControl _production;
 
-    public AdvancedOperationsControl(PosService service, Func<Action, Action?, string?, Task<bool>> run)
+    public AdvancedOperationsControl(PosService service, Func<Action, Action?, string?, Task<bool>> run, ScannerPreferencesStore? scannerPreferences = null)
     {
         _service = service; _run = run;
+        _scannerPreferences = scannerPreferences ?? new ScannerPreferencesStore(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PosRopa", "scanner-ui.json"));
         _promotionCombo.AcceptsReturn = true; _promotionCombo.VerticalScrollBarVisibility = ScrollBarVisibility.Auto;
         _promotionCombo.Height = 100; _promotionCombo.MinWidth = 380; _promotionCombo.MaxLength = 6000;
         Foreground = new SolidColorBrush(Color.FromRgb(24, 48, 68));
@@ -76,6 +84,12 @@ public sealed class AdvancedOperationsControl : UserControl
         header.Children.Add(_summary); header.Children.Add(Buttons(Button("Actualizar", RefreshAsync, true))); header.Children.Add(_result);
         DockPanel.SetDock(header, Dock.Top); dock.Children.Add(header); dock.Children.Add(_tabs); Content = dock;
         BuildPolicy(); BuildPrices(); BuildPhysicalCounts(); BuildDenominations(); BuildPrinter(); BuildBackups(); BuildIntegrations(); BuildExchanges();
+        _terminalManagement = new(service, run);
+        var terminalPage = new TabItem { Header = "Cajas y terminales", Content = _terminalManagement };
+        _pages.Add("terminals", terminalPage); _tabs.Items.Add(terminalPage);
+        _production = new(service, run);
+        var productionPage = new TabItem { Header = "Preparar producción", Content = _production };
+        _pages.Add("production", productionPage); _tabs.Items.Add(productionPage);
         _pricesGrid.SelectionChanged += (_, _) => LoadSelectedPrice();
         _promotionsGrid.SelectionChanged += (_, _) => LoadSelectedPromotion();
         _countSelector.SelectionChanged += (_, _) => LoadSelectedCount();
@@ -88,6 +102,8 @@ public sealed class AdvancedOperationsControl : UserControl
         var session = _service.GetSession();
         if (session is null || session.IsLocked)
         {
+            _terminalManagement.Reset();
+            _production.Reset();
             foreach (var page in _pages.Values) page.Visibility = Visibility.Collapsed;
             _result.Text = "Inicia o desbloquea la sesión para continuar."; return;
         }
@@ -116,7 +132,8 @@ public sealed class AdvancedOperationsControl : UserControl
         var returns = _service.HasPermission(Permissions.Returns);
         Show("policy", settings); Show("prices", catalog || discount); Show("counts", inventory); Show("denominations", close);
         Show("printer", settings && sell); Show("backup", backup); Show("integrations", sell || integrations);
-        Show("exchanges", returns && sell);
+        Show("exchanges", returns && sell); Show("terminals", settings); _terminalManagement.Refresh();
+        Show("production", settings && backup); _production.Refresh();
         _summary.Text = $"Herramientas de operación · {_profile.CurrencyCode} · {_profile.BranchName} · {_profile.RegisterName}";
         if (catalog || inventory || sell)
         {
@@ -165,6 +182,18 @@ public sealed class AdvancedOperationsControl : UserControl
             _printerPort.Text = printer.Port.ToString(CultureInfo.InvariantCulture); _printerTimeout.Text = printer.TimeoutMilliseconds.ToString(CultureInfo.InvariantCulture);
             _printerFeed.Text = printer.FeedLines.ToString(CultureInfo.InvariantCulture); _printerCut.IsChecked = printer.Cut;
             _printerTransport.SelectedValue = printer.Transport; _printerPaper.SelectedValue = printer.PaperWidthMm;
+            try
+            {
+                var scanner = _scannerPreferences.Load();
+                _scannerSuffix.SelectedItem = scanner.Suffix;
+                _scannerPrefix.Text = scanner.Prefix;
+                _scannerDevice.Text = scanner.DeviceName;
+            }
+            catch (PosException ex)
+            {
+                _scannerSuffix.SelectedItem = ScannerSuffix.Enter;
+                _scannerTestResult.Text = ex.Message;
+            }
         }
         if (backup)
         {
@@ -208,6 +237,8 @@ public sealed class AdvancedOperationsControl : UserControl
         if (!_pages.TryGetValue(key, out var page) || page.Visibility != Visibility.Visible) throw Invalid("Esta herramienta no está disponible para el operador actual.");
         _tabs.SelectedItem = page;
     }
+    /// <summary>Recorrido aislado del formulario de registro de cajas y terminales.</summary>
+    public Task<IReadOnlyList<string>> RunTerminalSmokeAsync() => _terminalManagement.RunSmokeAsync();
 
     private void BuildPolicy()
     {
@@ -282,15 +313,67 @@ public sealed class AdvancedOperationsControl : UserControl
 
     private void BuildPrinter()
     {
-        var page = Page("printer", "Impresora");
+        var page = Page("printer", "Impresora y lector HID");
         Note(page, "El perfil inicial simula. La cola Windows debe aceptar ESC/POS. Un envío aceptado no confirma papel; prueba acentos, código, avance y corte con el equipo.");
         SetItems(_printerTransport, new[] { new TransportChoice(PrinterTransport.Simulated, "Simulación"), new TransportChoice(PrinterTransport.WindowsRaw, "Cola Windows RAW"), new TransportChoice(PrinterTransport.Tcp, "Conexión TCP") });
         SetItems(_printerPaper, new[] { new PaperChoice(58, "58 mm"), new PaperChoice(80, "80 mm") });
-        page.Children.Add(Fields(("Transporte", _printerTransport), ("Nombre de cola / perfil", _printerName), ("Papel", _printerPaper)));
+        page.Children.Add(Fields(("Transporte", _printerTransport), ("Nombre de cola / perfil", _printerName), ("Papel", _paperOrWidth()), ("Codificación del texto", _printerEncoding), ("Tabla ESC/POS del equipo", _printerCodePage), ("Líneas de avance", _printerFeed)));
+        FrameworkElement _paperOrWidth() => _printerPaper;
         page.Children.Add(Fields(("Host TCP", _printerHost), ("Puerto", _printerPort), ("Tiempo de espera TCP, ms", _printerTimeout)));
-        page.Children.Add(Fields(("Codificación del texto", _printerEncoding), ("Tabla ESC/POS del equipo", _printerCodePage), ("Líneas de avance", _printerFeed))); page.Children.Add(_printerCut);
+        page.Children.Add(_printerCut);
         Note(page, "Codificación y tabla deben corresponder al manual del modelo. Esta entrega no certifica ningún equipo físico. La prueba de impresión no abre el cajón.");
         page.Children.Add(Buttons(Button("Guardar perfil", SavePrinterAsync), Button("Guardar e imprimir prueba", TestPrinterAsync, true)));
+
+        Section(page, "Lector de códigos de barras (HID / teclado)");
+        Note(page, "Configura sufijo, prefijo opcional (por ejemplo ^SCAN^ para capturar lecturas aunque otro campo tenga foco) y nombre descriptivo de esta terminal sin recargar la vista de Ventas.");
+        _scannerSuffix.ItemsSource = Enum.GetValues<ScannerSuffix>();
+        _scannerSuffix.SelectedItem = ScannerSuffix.Enter;
+        _scannerPrefix.MaxLength = 24;
+        _scannerDevice.MaxLength = 100;
+        _scannerTestInput.MinWidth = 240;
+        _scannerTestInput.KeyDown += (_, e) =>
+        {
+            var suffix = _scannerSuffix.SelectedItem is ScannerSuffix s ? s : ScannerSuffix.Enter;
+            if ((suffix == ScannerSuffix.Enter && e.Key == Key.Enter) || (suffix == ScannerSuffix.Tab && e.Key == Key.Tab))
+            {
+                e.Handled = true;
+                TestScannerResolution();
+            }
+        };
+        page.Children.Add(Fields(("Sufijo de captura", _scannerSuffix), ("Prefijo opcional del lector", _scannerPrefix), ("Dispositivo HID configurado", _scannerDevice)));
+        page.Children.Add(Buttons(Button("Guardar lector HID", SaveScannerPreferencesAsync)));
+        page.Children.Add(Fields(("Prueba de lectura HID (escanea aquí y pulsa sufijo)", _scannerTestInput)));
+        page.Children.Add(Buttons(Button("Probar lectura", () => { TestScannerResolution(); return Task.CompletedTask; }, true)));
+        page.Children.Add(_scannerTestResult);
+    }
+
+    private Task SaveScannerPreferencesAsync()
+    {
+        var suffix = _scannerSuffix.SelectedItem is ScannerSuffix s ? s : ScannerSuffix.Enter;
+        var prefs = new ScannerPreferences(suffix, _scannerPrefix.Text, _scannerDevice.Text);
+        return Execute(() => _scannerPreferences.Save(prefs), () =>
+        {
+            _scannerPrefix.Text = prefs.Prefix.Trim();
+            _scannerDevice.Text = prefs.DeviceName.Trim();
+            _scannerTestResult.Text = $"Preferencia guardada ({suffix}" + (string.IsNullOrWhiteSpace(prefs.Prefix) ? "" : $", prefijo '{prefs.Prefix.Trim()}'") + ").";
+        }, "Configuración del lector HID guardada para esta estación Windows.");
+    }
+
+    private void TestScannerResolution()
+    {
+        var raw = _scannerTestInput.Text.Trim();
+        var prefix = _scannerPrefix.Text.Trim();
+        var code = prefix.Length > 0 && raw.StartsWith(prefix, StringComparison.Ordinal) ? raw[prefix.Length..].Trim() : raw;
+        if (code.Length == 0)
+        {
+            _scannerTestResult.Text = "Escanea un código o escribe un SKU de prueba.";
+            return;
+        }
+        var found = _service.ResolveBarcode(code);
+        _scannerTestResult.Text = found is null
+            ? $"Leído '{code}': no corresponde a ningún código o SKU activo."
+            : $"Leído '{code}' -> {found.Sku} · {found.Name} ({found.Size} · {found.Color})";
+        _scannerTestInput.SelectAll();
     }
 
     private void BuildBackups()
@@ -356,7 +439,7 @@ public sealed class AdvancedOperationsControl : UserControl
             _allowFiscalPending.IsChecked == true, _autoOpenDrawer.IsChecked == true, _autoPrintTickets.IsChecked == true);
         var taxes = _taxRows.Select(row => new TaxRule(row.Profile.Trim(), BasisPoints(row.Percent), row.Mode)).ToArray();
         if (taxes.Any(tax => tax.Profile.Length == 0)) throw Invalid("Cada impuesto necesita el nombre del perfil de sus variantes.");
-        return Execute(() => _service.SaveCommercePolicy(policy, taxes), null, "Política e impuestos guardados.");
+        return Execute(() => _service.SaveGeneralCommercePolicy(policy, taxes), null, "Política e impuestos guardados sin modificar la fidelización.");
     }
     private Task SavePriceAsync()
     {

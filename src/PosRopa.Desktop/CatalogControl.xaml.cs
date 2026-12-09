@@ -23,6 +23,7 @@ public partial class CatalogControl : UserControl
     private readonly ICatalogImageStore _images;
     private readonly WpfLabelRenderer _labels = new(new ZxingBarcodeRenderer());
     private readonly Func<Action, Action?, string?, Task<bool>> _run;
+    private Dictionary<Guid, string> _stockSummaries = [];
     private CatalogItem? _selected;
     private CatalogImportPreview? _preview;
     private int _scale = 2;
@@ -40,7 +41,16 @@ public partial class CatalogControl : UserControl
         var selectedId = _selected?.VariantId;
         var items = _service.SearchCatalog(SearchBox.Text, ArchivedCheck.IsChecked == true);
         var profile = _service.GetPublicProfile()!; _scale = profile.CurrencyScale;
-        CatalogGrid.ItemsSource = items.Select(item => new CatalogRow(item, Money(item.Price), item.InitialCost is decimal cost ? Money(cost) : "")).ToList();
+        var canReadStock = _service.HasPermission(Permissions.Sell) || _service.HasPermission(Permissions.InventoryAdjust) || _service.HasPermission(Permissions.CatalogManage);
+        var stock = canReadStock ? _service.GetInventory() : [];
+        var availableByVariant = stock.Where(entry => entry.Condition == InventoryCondition.Salable)
+            .GroupBy(entry => entry.VariantId)
+            .ToDictionary(group => group.Key, group => group.Sum(entry => entry.Available));
+        _stockSummaries = stock.Where(entry => entry.Condition == InventoryCondition.Salable)
+            .GroupBy(entry => entry.VariantId)
+            .ToDictionary(group => group.Key, group => string.Join(" · ", group.OrderBy(entry => entry.Location).Select(entry => $"{entry.Location}: {entry.Available}")));
+        CatalogGrid.ItemsSource = items.Select(item => new CatalogRow(item, Money(item.Price), item.InitialCost is decimal cost ? Money(cost) : "",
+            availableByVariant.GetValueOrDefault(item.VariantId, 0))).ToList();
         CountText.Text = $"{items.Count} variantes · {profile.CurrencyCode} · {_scale} decimales";
         ManageTabs.Visibility = _service.HasPermission(Permissions.CatalogManage) ? Visibility.Visible : Visibility.Collapsed;
         if (!_labelSettingsLoaded && ManageTabs.Visibility == Visibility.Visible)
@@ -53,11 +63,13 @@ public partial class CatalogControl : UserControl
             _labelSettingsLoaded = true;
         }
         CostColumn.Visibility = _service.HasPermission(Permissions.CostsRead) ? Visibility.Visible : Visibility.Collapsed;
+        AvailableColumn.Visibility = canReadStock ? Visibility.Visible : Visibility.Collapsed;
         if (selectedId is Guid id) Select(id);
         UpdateSelection();
     }
 
     private string Money(decimal value) => value.ToString($"F{_scale}", CultureInfo.InvariantCulture);
+    internal void SelectVariant(Guid id) => Select(id);
     private void Select(Guid id)
     {
         CatalogGrid.SelectedItem = CatalogGrid.Items.Cast<CatalogRow>().FirstOrDefault(row => row.Item.VariantId == id);
@@ -92,7 +104,8 @@ public partial class CatalogControl : UserControl
             SelectionText.Text = "Selecciona una fila para editar; usa Ctrl o Mayús para elegir varias etiquetas.";
             LabelCode.ItemsSource = null; return;
         }
-        SelectionText.Text = $"{item.Reference} · {item.Name} · {item.Size} / {item.Color} · {item.CodesText}";
+        var stockDetail = _stockSummaries.TryGetValue(item.VariantId, out var summary) && summary.Length > 0 ? $" · Stock ({summary})" : "";
+        SelectionText.Text = $"{item.Reference} · {item.Name} · {item.Size} / {item.Color} · {item.CodesText}{stockDetail}";
         ProductReference.Text = item.Reference; ProductName.Text = item.Name; ProductCategory.Text = item.Category;
         ProductBrand.Text = item.Brand; ProductCollection.Text = item.Collection; ProductSeason.Text = item.Season;
         VariantSku.Text = item.Sku; VariantSize.Text = item.Size; VariantColor.Text = item.Color; VariantUnit.Text = item.Unit;
@@ -323,5 +336,5 @@ public partial class CatalogControl : UserControl
         void Check(bool condition, string name) { if (!condition) throw new InvalidOperationException("Fallo WPF catálogo: " + name); checks.Add(name); }
     }
 
-    private sealed record CatalogRow(CatalogItem Item, string Price, string Cost);
+    private sealed record CatalogRow(CatalogItem Item, string Price, string Cost, int Available);
 }

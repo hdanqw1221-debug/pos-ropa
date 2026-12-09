@@ -136,6 +136,19 @@ punto de regreso; no fusiones bases que recibieron escrituras divergentes.
 
 ## Verificación
 
+Las rutas de mantenimiento también están disponibles mediante el cliente tipado:
+editar/desactivar proveedor, cancelar pendiente de compra, cancelar traslado y
+cambiar condición de stock. La ficha del cliente reúne documentos de la sucursal,
+apartados, saldos y puntos; los dos últimos se comparten en el negocio. Consultar
+un saldo por código exacto permite ver su historia, sin listar todos los códigos.
+Cancelar saldo, canjear puntos, revisar vencimientos y configurar la fidelización
+usan las mismas autorizaciones y claves de operación que la aplicación local.
+
+Los reportes ofrecen opciones de filtro, detalle de documento y cierres de caja.
+El servicio comprueba de nuevo el permiso de costos antes de autorizar una
+exportación. El contrato completo se genera desde las rutas y DTO reales en
+openapi.json, incluyendo las listas y campos monetarios de estos recorridos.
+
 ~~~powershell
 dotnet run --project tests/PosRopa.NetworkSmoke/PosRopa.NetworkSmoke.csproj -c Release --artifacts-path artifacts/network-build -- --server-dll artifacts/network-build/bin/PosRopa.Server/release/PosRopa.Server.dll
 dotnet test tests/PosRopa.Tests/PosRopa.Tests.csproj -c Release --filter "FullyQualifiedName~HttpClientTests|FullyQualifiedName~RemoteJournalTests"
@@ -145,6 +158,13 @@ El ensayo crea datos y credenciales aleatorias, inicia sus procesos y no guarda
 contraseñas. Verifica última unidad, saldo compartido, respuesta perdida, ID,
 apartado, devolución, caja, reinicio y aislamiento. Emite resultado-red.json y
 registros en una carpeta nueva de artifacts/network-smoke.
+
+El proyecto `tests/PosRopa.AdvancedUiSmoke` también ofrece `--remote --server-dll`:
+recorre las pantallas WPF contra un servidor real de ensayo. Usa una base ficticia,
+diarios de operación aislados y captura formularios de compras multilínea,
+clientes, reportes, impresión y autorizaciones. El modo normal del mismo programa
+conserva la prueba de configuración avanzada local. Ambos se ejecutan en Windows;
+la revisión de bindings y las capturas quedan junto al resultado JSON.
 
 La evidencia usa HTTP de bucle local. Quedan por validar certificado real, cajas,
 LAN de destino, apagado del equipo y periféricos. No se presenta esta prueba como

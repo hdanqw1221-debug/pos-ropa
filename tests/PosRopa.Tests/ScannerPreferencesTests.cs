@@ -38,6 +38,24 @@ public sealed class ScannerPreferencesTests : IDisposable
         var exception = Assert.Throws<PosException>(() => new ScannerPreferencesStore(FilePath).Load());
         Assert.Equal("scanner_preferences", exception.Code); Assert.Contains("Enter", exception.Message);
     }
+    [Fact]
+    public void PrefixAndDeviceNamePersistAndLegacyJsonLoadsCleanly()
+    {
+        Directory.CreateDirectory(_directory);
+        File.WriteAllText(FilePath, "{\"Suffix\":1}");
+        var legacy = new ScannerPreferencesStore(FilePath).Load();
+        Assert.Equal(ScannerSuffix.Tab, legacy.Suffix);
+        Assert.Equal("", legacy.Prefix);
+        Assert.Equal("", legacy.DeviceName);
+
+        var store = new ScannerPreferencesStore(FilePath);
+        store.Save(new(ScannerSuffix.Enter, "^SCAN^", "Honeywell 1950G"));
+        var loaded = store.Load();
+        Assert.Equal(ScannerSuffix.Enter, loaded.Suffix);
+        Assert.Equal("^SCAN^", loaded.Prefix);
+        Assert.Equal("Honeywell 1950G", loaded.DeviceName);
+        Assert.Equal("scanner_prefix", Assert.Throws<PosException>(() => store.Save(new(ScannerSuffix.Enter, new string('X', 25)))).Code);
+    }
     public void Dispose()
     {
         var root = Path.GetFullPath(Path.Combine(Path.GetTempPath(), "PosRopaScannerTests")) + Path.DirectorySeparatorChar;

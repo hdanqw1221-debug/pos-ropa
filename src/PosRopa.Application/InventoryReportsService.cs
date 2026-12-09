@@ -3,7 +3,8 @@ using PosRopa.Domain;
 namespace PosRopa.Application;
 
 public sealed record InventoryReportFilter(DateOnly From, DateOnly To, Guid? LocationId = null,
-    string Category = "", string Size = "", string Color = "", Guid? SupplierId = null, bool OnlyBelowMinimum = false);
+    string Category = "", string Size = "", string Color = "", Guid? SupplierId = null, bool OnlyBelowMinimum = false,
+    Guid? VariantId = null, Guid? ProductId = null);
 public sealed record InventoryReportRow(Guid VariantId, string Sku, string Name, string Category, string Size,
     string Color, Guid LocationId, string Location, InventoryCondition Condition, long OpeningQuantity,
     long ClosingQuantity, long Reserved, long Transit, long Available, int Minimum, long IncomingUnits,
@@ -19,7 +20,7 @@ public sealed partial class PosService
     /// <summary>Reconstruye cantidades del libro por fechas locales; la valoración se identifica expresamente al costo promedio actual.</summary>
     public InventoryReport GetInventoryReport(InventoryReportFilter filter)
     {
-        if (filter.To < filter.From || filter.To.DayNumber - filter.From.DayNumber > 3660) throw new PosException("date", "Selecciona un período válido de hasta diez años.");
+        filter = NormalizeInventoryReportFilter(filter);
         lock (_gate) return store.Read(data =>
         {
             var actor = Require(data);
@@ -30,6 +31,7 @@ public sealed partial class PosService
             var locations = data.ListLocations().Where(location => location.BranchId == profile.BranchId && (filter.LocationId is null || filter.LocationId == location.Id)).ToArray();
             var supplierVariants = filter.SupplierId is Guid supplier ? data.ListPurchaseOrders().Where(order => order.BranchId == profile.BranchId && order.SupplierId == supplier).SelectMany(order => order.Lines).Select(line => line.VariantId).ToHashSet() : null;
             var catalog = data.GetCatalog().Where(item => (supplierVariants is null || supplierVariants.Contains(item.Variant.Id)) &&
+                (filter.VariantId is null || item.Variant.Id == filter.VariantId) && (filter.ProductId is null || item.Product.Id == filter.ProductId) &&
                 (filter.Category.Length == 0 || CatalogRules.SearchKey(item.Product.Category) == CatalogRules.SearchKey(filter.Category)) &&
                 (filter.Size.Length == 0 || CatalogRules.SearchKey(item.Variant.Size) == CatalogRules.SearchKey(filter.Size)) &&
                 (filter.Color.Length == 0 || CatalogRules.SearchKey(item.Variant.Color) == CatalogRules.SearchKey(filter.Color))).ToArray();
@@ -65,6 +67,7 @@ public sealed partial class PosService
     }
     public IReadOnlyList<PurchaseReportRow> GetPurchaseReport(InventoryReportFilter filter)
     {
+        filter = NormalizeInventoryReportFilter(filter);
         lock (_gate) return store.Read(data =>
         {
             var actor = Require(data); var profile = data.GetProfile()!;
@@ -75,11 +78,19 @@ public sealed partial class PosService
             return data.ListPurchaseOrders().Where(order => order.BranchId == profile.BranchId && (filter.SupplierId is null || order.SupplierId == filter.SupplierId) &&
                 DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(order.CreatedUtc, zone).DateTime) >= filter.From && DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(order.CreatedUtc, zone).DateTime) <= filter.To)
                 .SelectMany(order => order.Lines.Where(line => catalog.TryGetValue(line.VariantId, out var item) &&
+                    (filter.VariantId is null || item.Variant.Id == filter.VariantId) && (filter.ProductId is null || item.Product.Id == filter.ProductId) &&
                     (filter.Category.Length == 0 || item.Product.Category.Equals(filter.Category, StringComparison.OrdinalIgnoreCase)) &&
                     (filter.Size.Length == 0 || item.Variant.Size.Equals(filter.Size, StringComparison.OrdinalIgnoreCase)) &&
                     (filter.Color.Length == 0 || item.Variant.Color.Equals(filter.Color, StringComparison.OrdinalIgnoreCase)))
                 .Select(line => new PurchaseReportRow(order.Id, order.SupplierId, suppliers[order.SupplierId], order.CreatedUtc, order.Status, catalog[line.VariantId].Variant.Sku, line.Ordered, line.Received, line.Returned, line.Pending,
                     costs ? line.NetUnitCostMicros / (decimal)InventoryCost.MicrosPerMinor : null))).ToArray();
         });
+    }
+    private static InventoryReportFilter NormalizeInventoryReportFilter(InventoryReportFilter filter)
+    {
+        if (filter is null) throw new PosException("validation", "Faltan los filtros del reporte.");
+        ValidateReportPeriod(filter.From, filter.To);
+        return filter with { Category = CatalogRules.Text(filter.Category, "Categoría", required: false),
+            Size = CatalogRules.Text(filter.Size, "Talla", required: false), Color = CatalogRules.Text(filter.Color, "Color", required: false) };
     }
 }

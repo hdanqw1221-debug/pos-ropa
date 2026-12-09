@@ -242,8 +242,16 @@ public sealed class CommerceTests : IDisposable
             Task.Run(() => { try { _service.CloseShift(Guid.NewGuid(), count.Id, "Diferencia autorizada en prueba"); return "closed"; } catch (PosException exception) { return exception.Code; } }),
             Task.Run(() => { try { other.ConfirmSale(request); return "sold"; } catch (PosException exception) { return exception.Code; } })
         };
-        var results = await Task.WhenAll(tasks); Assert.Contains("closed", results);
+        var results = await Task.WhenAll(tasks);
         var sold = results.Contains("sold"); Assert.Equal(sold ? 0 : 1, Balance().Quantity);
+        if (sold)
+        {
+            Assert.Contains("count_stale", results);
+            Assert.Null(_service.ListShifts().Single().Shift.ClosedUtc);
+            var fresh = _service.SubmitCashCount(Guid.NewGuid(), 10000, "100", "Reconteo tras venta concurrente");
+            _service.CloseShift(Guid.NewGuid(), fresh.Id, "");
+        }
+        else Assert.Contains("closed", results);
         Assert.Equal(sold ? 10000 : 0, _service.ListShifts().Single().Shift.ExpectedMinor);
         Assert.NotNull(_service.ListShifts().Single().Shift.ClosedUtc);
         Error("shift_required", () => _service.ConfirmSale(Request()));
@@ -518,6 +526,99 @@ public sealed class CommerceTests : IDisposable
         Assert.Equal(sale.Id, _service.ConfirmSale(request).Id);
         Assert.Equal(1, _printer.PrintCount); Assert.Equal(1, _printer.DrawerCount);
         Assert.Single(_service.ListSales()); Assert.Equal(0, Balance().Quantity);
+    }
+
+    [Fact]
+    public void CountSortingRespectsRevisionEvenWhenUtcMatches()
+    {
+        Open(5000);
+        var first = _service.SubmitCashCount(Guid.NewGuid(), 1000, "Conteo 1", "Parcial");
+        var second = _service.SubmitCashCount(Guid.NewGuid(), 5000, "Conteo 2", "Final");
+        var shiftView = _service.ListShifts().Single();
+        Assert.Equal(2, shiftView.Counts.Count);
+        Assert.Equal(first.Id, shiftView.Counts[0].Id);
+        Assert.Equal(second.Id, shiftView.Counts[1].Id);
+        Assert.Equal(0, shiftView.DifferenceMinor);
+    }
+
+    [Fact]
+    public void ConfirmedZeroCountIsDistinctFromPendingCount()
+    {
+        Open(0);
+        var pending = _service.ListShifts().Single();
+        Assert.Empty(pending.Counts);
+        Assert.Null(pending.ExpectedMinor);
+        Assert.Null(pending.DifferenceMinor);
+
+        var count = _service.SubmitCashCount(Guid.NewGuid(), 0, "Cero confirmado", "Sin efectivo en caja");
+        var counted = _service.ListShifts().Single();
+        Assert.Single(counted.Counts);
+        Assert.Equal(0, count.CountedMinor);
+        Assert.Equal(0L, counted.ExpectedMinor);
+        Assert.Equal(0L, counted.DifferenceMinor);
+    }
+
+    [Fact]
+    public void TerminalDispatchLocationPersistsPerTerminalAndRequiresPermission()
+    {
+        var secondary = _service.GetInventoryLocations().First(item => item.Id != _location);
+        _service.CreateUser(new("cajero.loc", "Cajero Ubicación", UserRole.Cashier, _password));
+        var cashier = Other(username: "cajero.loc");
+        Assert.Equal(_location, cashier.GetTerminalDispatchLocation().LocationId);
+        Assert.False(cashier.GetTerminalDispatchLocation().CanEdit);
+        Error("forbidden", () => cashier.SaveTerminalDispatchLocation(secondary.Id));
+
+        var saved = _service.SaveTerminalDispatchLocation(secondary.Id);
+        Assert.Equal(secondary.Id, saved.LocationId);
+        Assert.Equal(secondary.Id, Other(username: "cajero.loc").GetTerminalDispatchLocation().LocationId);
+    }
+
+    [Fact]
+    public void SupervisorDiscountOverrideAllowsCashierWithoutPersistingPassword()
+    {
+        Stock(2);
+        _service.CreateUser(new("cajero.desc", "Cajero Descuento", UserRole.Cashier, _password));
+        _service.CreateUser(new("sup.desc", "Supervisor Descuento", UserRole.Supervisor, _password));
+        var cashier = Other(username: "cajero.desc");
+        cashier.OpenShift(Guid.NewGuid(), 0);
+        var baseReq = new SaleRequest(Guid.NewGuid(), _location, [new(_items[0].VariantId, 1)], [new(TenderKind.Cash, 5000, 5000)], GlobalDiscountBasisPoints: 5000);
+        Error("permission_denied", () => cashier.QuoteSale(baseReq));
+
+        var approval = cashier.AuthorizeSupervisorDiscount(new("sup.desc", _password, "Prenda de exhibición"));
+        var approvedReq = baseReq with { DiscountApproval = approval };
+        var quote = cashier.QuoteSale(approvedReq);
+        Assert.Equal(5000, quote.TotalMinor);
+
+        var sale = cashier.ConfirmSale(approvedReq);
+        var replay = cashier.ConfirmSale(approvedReq);
+        Assert.Equal(sale.Id, replay.Id);
+        Assert.NotNull(sale.DiscountApproval);
+        Assert.Equal("Supervisor Descuento", sale.DiscountApproval!.ApproverName);
+        Assert.Equal("Prenda de exhibición", sale.DiscountApproval.Reason);
+
+        var audit = _service.ListAudit().First(item => item.Action == "descuento.autorizado");
+        Assert.Contains("Cajero Descuento", audit.Reason);
+        Assert.Contains("Supervisor Descuento", audit.Reason);
+        Assert.DoesNotContain(_password, JsonSerializer.Serialize(sale));
+        Assert.DoesNotContain(_password, JsonSerializer.Serialize(_service.ListAudit()));
+        Assert.DoesNotContain(_password, JsonSerializer.Serialize(cashier.GetOperationStatus(approvedReq.OperationId)));
+
+        Error("discount_approval", () => cashier.ConfirmSale(approvedReq with { OperationId = Guid.NewGuid() }));
+    }
+
+    [Fact]
+    public void ShiftCashEntriesIncludeSignedAmountsDocumentNumbersAndOperatorNames()
+    {
+        Stock(2);
+        var shift = Open(10000);
+        var sale = _service.ConfirmSale(Request());
+        _service.MoveCash(Guid.NewGuid(), -2000, "Pago mensajería");
+        _service.ReturnSale(Refund(sale));
+        var entries = _service.GetShiftCashEntries(shift.Id);
+        Assert.Equal(3, entries.Count);
+        Assert.Contains(entries, item => item.DocumentNumber == sale.Number && item.Entry.AmountMinor == 10000 && item.OperatorName == "Administrador");
+        Assert.Contains(entries, item => item.Entry.AmountMinor == -2000 && item.Entry.Reason == "Pago mensajería");
+        Assert.Single(_service.ListReturns());
     }
 
     private sealed class TestPasswordHasher : IPasswordHasher

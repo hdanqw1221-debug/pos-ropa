@@ -9,8 +9,9 @@ using PosRopa.Infrastructure;
 namespace PosRopa.Desktop;
 
 /// <summary>Traduce unidades monetarias de pantalla y llama exclusivamente a casos de uso autorizados.</summary>
-public sealed class PosOperationsUiAdapter(PosService service) : IOperationsUiAdapter
+public sealed partial class PosOperationsUiAdapter(PosService service, ICatalogImageStore? images = null) : IOperationsUiAdapter
 {
+    private readonly ICatalogImageStore _images = images ?? new CatalogImageStore(Path.Combine(Path.GetDirectoryName(service.DatabasePath)!, "..", "images"));
     private readonly Dictionary<Guid, object> _requests = [];
     private string _sessionKey = "";
     private int Scale => service.GetPublicProfile()!.CurrencyScale;
@@ -31,9 +32,10 @@ public sealed class PosOperationsUiAdapter(PosService service) : IOperationsUiAd
         if (_sessionKey != key) { _requests.Clear(); _sessionKey = key; }
         bool Has(string permission) => service.HasPermission(permission);
         var sell = Has(Permissions.Sell); var inventory = Has(Permissions.InventoryAdjust); var customers = Has(Permissions.CustomersManage); var close = Has(Permissions.CashClose);
-        var catalog = service.SearchCatalog(); var variants = catalog.ToDictionary(item => item.VariantId);
-        var locations = service.GetInventoryLocations(); var locationNames = locations.ToDictionary(item => item.Id, item => item.Name);
-        var stock = service.GetInventory();
+        var catalogReader = sell || Has(Permissions.CatalogManage); var stockReader = catalogReader || inventory;
+        var catalog = catalogReader ? service.SearchCatalog() : []; var variants = catalog.ToDictionary(item => item.VariantId);
+        var locations = stockReader ? service.GetInventoryLocations() : []; var locationNames = locations.ToDictionary(item => item.Id, item => item.Name);
+        var stock = stockReader ? service.GetInventory() : [];
         var stockRows = stock.GroupBy(item => (item.VariantId, item.LocationId)).Select(group =>
         {
             var first = group.First(); var salable = group.SingleOrDefault(item => item.Condition == InventoryCondition.Salable);
@@ -41,22 +43,30 @@ public sealed class PosOperationsUiAdapter(PosService service) : IOperationsUiAd
                 salable?.Quantity ?? 0, salable?.Reserved ?? 0, salable?.Available ?? 0, group.Where(item => item.Condition != InventoryCondition.Salable).Sum(item => item.Quantity), group.Sum(item => item.Transit), first.AverageUnitCost);
         }).ToArray();
         var suppliers = inventory ? service.GetSuppliers().ToDictionary(item => item.Id, item => item.Name) : [];
-        var purchases = inventory ? service.GetPurchaseOrders().SelectMany(order => order.Lines.Select(line => new UiPurchaseRow(order.Id, "OC-" + order.Id.ToString("N")[..8], suppliers.GetValueOrDefault(order.SupplierId, "Proveedor"),
+        var purchases = inventory && Has(Permissions.CostsRead) ? service.GetPurchaseOrders().SelectMany(order => order.Lines.Select(line => new UiPurchaseRow(order.Id, "OC-" + order.Id.ToString("N")[..8], suppliers.GetValueOrDefault(order.SupplierId, "Proveedor"),
             variants.GetValueOrDefault(line.VariantId)?.Sku ?? line.VariantId.ToString(), line.Ordered, line.Received, order.Status.ToString()))).ToArray() : [];
         var transfers = inventory ? service.GetStockTransfers().SelectMany(transfer => transfer.Lines.Select(line => new UiTransferRow(transfer.Id, "TR-" + transfer.Id.ToString("N")[..8], variants.GetValueOrDefault(line.VariantId)?.Sku ?? "Archivada",
             locationNames.GetValueOrDefault(transfer.OriginLocationId, "Origen"), locationNames.GetValueOrDefault(transfer.DestinationLocationId, "Destino"), line.Quantity, transfer.Status.ToString()))).ToArray() : [];
         var shifts = close ? service.ListShifts() : [];
-        var open = shifts.FirstOrDefault(item => item.Shift.ClosedUtc is null);
-        var summary = open is null ? "Caja cerrada. Abre un turno para cobrar." : $"Turno {open.Shift.BusinessDate:yyyy-MM-dd} · abierto" + (open.ExpectedMinor is long expected ? $" · Esperado {Amount(expected):F2} · Diferencia {Amount(open.DifferenceMinor ?? 0):F2}" : " · Conteo ciego pendiente");
-        var sales = sell ? service.ListSales().Select(sale => new UiSaleRow(sale.Id, sale.Number, sale.BusinessDate.ToString("yyyy-MM-dd"), Amount(sale.TotalMinor), "Confirmada")).ToArray() : [];
+        var open = shifts.FirstOrDefault(item => item.Shift.ClosedUtc is null && item.Shift.TerminalId == profile.TerminalId && item.Shift.UserId == session.UserId);
+        var summary = open is null ? "Caja cerrada. Abre un turno para cobrar." : $"Turno {open.Shift.BusinessDate:yyyy-MM-dd} · " + (open.Counts.Count > 0 ? "Arqueo en curso" : "Turno abierto");
+        var sales = (sell ? service.ListSales() : []).Select(sale => new UiSaleRow(sale.Id, sale.Number, sale.BusinessDate.ToString("yyyy-MM-dd"), Amount(sale.TotalMinor), "Confirmada")).ToArray();
         var clientRows = customers ? service.ListCustomers().Select(customer => new UiCustomerRow(customer.Id, customer.Name, customer.Phone)).ToArray() : [];
         var clientNames = clientRows.ToDictionary(item => item.Id, item => item.Name);
         var layaways = customers ? service.ListLayaways().Select(layaway => new UiLayawayRow(layaway.Id, "A-" + layaway.Id.ToString("N")[..8], clientNames.GetValueOrDefault(layaway.CustomerId, "Cliente"),
             Amount(layaway.TotalMinor), Amount(layaway.DepositedMinor), layaway.Status == LayawayStatus.Completed ? 0 : Amount(layaway.RemainingMinor), layaway.Status.ToString())).ToArray() : [];
+        var runtime = sell ? service.GetPosRuntimeState() : null;
         return new(profile.CurrencyCode, profile.CurrencyScale, summary, key,
-            new(sell, inventory, Has(Permissions.CostsRead), Has(Permissions.Returns), Has(Permissions.CashMove), close, customers, Has(Permissions.ReportsRead), Has(Permissions.Backup), Has(Permissions.Discount)),
+            new(sell, inventory, Has(Permissions.CostsRead), Has(Permissions.Returns), Has(Permissions.CashMove), close, customers, Has(Permissions.ReportsRead), Has(Permissions.Backup), Has(Permissions.Discount),
+                sell || close || Has(Permissions.DrawerOpen) || Has(Permissions.SettingsManage)),
             catalog.Select(item => new UiVariant(item.VariantId, item.Sku, item.Name + " · " + item.Size + " · " + item.Color, item.Price, item.Barcodes.Select(code => code.Code).ToArray())).ToArray(),
-            locations.Select(item => new UiLocation(item.Id, item.Name)).ToArray(), stockRows, purchases, transfers, sales, clientRows, layaways);
+            locations.Select(item => new UiLocation(item.Id, item.Name)).ToArray(), stockRows, purchases, transfers, sales, clientRows, layaways, open is not null,
+            profile.StoreName, profile.BranchName, profile.RegisterName, profile.TerminalName, session.DisplayName,
+            profile.CountryCode, profile.TimeZoneId, runtime?.DispatchLocationId, runtime?.DispatchLocationName ?? "",
+            runtime?.CanEditDispatchLocation ?? false, runtime?.Policy.MaximumDiscountBasisPoints ?? 3000,
+            runtime is not null ? Amount(runtime.Policy.CloseDifferenceLimitMinor) : 2m,
+            runtime?.Policy.AutoPrintTickets ?? false, runtime?.Policy.AutoOpenDrawerOnCash ?? false,
+            runtime is not null ? $"{runtime.Printer.Transport} · {runtime.Printer.Name}" : "Simulada", runtime?.PaymentPolicy);
     }
     public void AdjustInventory(UiInventoryRequest request)
     {
@@ -79,7 +89,7 @@ public sealed class PosOperationsUiAdapter(PosService service) : IOperationsUiAd
         var model = Hold(request.OperationId, () =>
         {
             var order = service.GetPurchaseOrders().Single(item => item.Id == request.PurchaseId);
-            if (order.Lines.Count != 1) throw new PosException("purchase_lines", "Esta pantalla recibe órdenes de una variante. Usa la API para órdenes multilínea.");
+            if (order.Lines.Count != 1) throw new PosException("purchase_lines", "Para recibir pedidos de varias variantes, abre Compras y stock → Compras multilínea.");
             return new ReceivePurchaseRequest(request.OperationId, order.Id, order.Version, request.LocationId, [new(order.Lines[0].Id, request.Quantity)], "Recepción desde operación");
         });
         service.ReceivePurchase(model);
@@ -94,44 +104,74 @@ public sealed class PosOperationsUiAdapter(PosService service) : IOperationsUiAd
         var model = Hold(operationId, () =>
         {
             var transfer = service.GetStockTransfers().Single(item => item.Id == transferId);
-            if (transfer.Lines.Count != 1) throw new PosException("transfer_lines", "La pantalla recibe un traslado de una variante.");
+            if (transfer.Lines.Count != 1) throw new PosException("transfer_lines", "Para recibir varias variantes, abre Compras y stock → Traslados multilínea.");
             return new ReceiveTransferRequest(operationId, transferId, transfer.Version, [new(transfer.Lines[0].Id, quantity)], reason);
         }); service.ReceiveStockTransfer(model);
     }
     public void OpenShift(Guid operationId, decimal openingFund) => service.OpenShift(operationId, Minor(openingFund));
     public UiSaleEstimate QuoteSale(UiSaleRequest request)
     {
-        var quote = service.QuoteSale(new(request.OperationId, request.LocationId, request.Lines.Select(line => new CartLine(line.VariantId, line.Quantity)).ToArray(), [], Minor(request.Discount), CustomerId: request.CustomerId));
+        var quote = service.QuoteSale(new(request.OperationId, request.LocationId, request.Lines.Select(ToCartLine).ToArray(), [], Minor(request.Discount), request.GlobalDiscountBasisPoints, CustomerId: request.CustomerId, DiscountApproval: request.DiscountApproval));
         return new(Amount(quote.TotalMinor), Amount(quote.DiscountMinor), Amount(quote.TaxMinor));
     }
-    public void SuspendCart(Guid operationId, Guid locationId, IReadOnlyList<UiSaleLine> lines, Guid? customerId) => service.SuspendCart(operationId, new(locationId, lines.Select(line => new CartLineSnapshot(line.VariantId, line.Quantity)).ToArray(), customerId));
+    private CartLine ToCartLine(UiSaleLine line) => new(line.VariantId, line.Quantity, Minor(line.Discount), line.DiscountBasisPoints);
+    public void SuspendCart(Guid operationId, Guid locationId, IReadOnlyList<UiSaleLine> lines, Guid? customerId, decimal discount = 0, int globalDiscountBasisPoints = 0) => service.SuspendCart(operationId,
+        new(locationId, lines.Select(line => new CartLineSnapshot(line.VariantId, line.Quantity, Minor(line.Discount), line.DiscountBasisPoints)).ToArray(), customerId, Minor(discount), globalDiscountBasisPoints));
     public IReadOnlyList<UiSuspendedCart> GetSuspendedCarts() => service.ListSuspendedCarts().Select(ToUiCart).ToArray();
     public UiSuspendedCart RecoverCart(Guid operationId, Guid cartId) => ToUiCart(service.RecoverSuspendedCart(operationId, cartId));
-    private static UiSuspendedCart ToUiCart(SuspendedCart cart) => new(cart.Id, cart.Request.LocationId, cart.Request.CustomerId, cart.Request.Lines.Select(line => new UiSaleLine(line.VariantId, line.Quantity)).ToArray());
+    private UiSuspendedCart ToUiCart(SuspendedCart cart) => new(cart.Id, cart.Request.LocationId, cart.Request.CustomerId,
+        cart.Request.Lines.Select(line => new UiSaleLine(line.VariantId, line.Quantity, Amount(line.DiscountMinor), line.DiscountBasisPoints)).ToArray(), Amount(cart.Request.GlobalDiscountMinor), cart.Request.GlobalDiscountBasisPoints);
     public UiSaleReceipt ConfirmSale(UiSaleRequest request)
     {
-        var lines = request.Lines.Select(line => new CartLine(line.VariantId, line.Quantity)).ToArray();
-        var draft = new SaleRequest(request.OperationId, request.LocationId, lines, [], Minor(request.Discount), CustomerId: request.CustomerId);
-        var quote = service.QuoteSale(draft); var payments = new List<TenderInput>();
-        void Add(TenderKind kind, long amount, string reference = "", Guid? balance = null) { if (amount > 0) payments.Add(new(kind, amount, kind == TenderKind.Cash ? Minor(request.CashReceived) : amount, reference, balance)); }
-        Add(TenderKind.ManualCard, Minor(request.Card), request.PaymentReference); Add(TenderKind.Transfer, Minor(request.Transfer), request.PaymentReference);
-        if (request.GiftAmount > 0)
+        var frozen = Hold(request.OperationId, () =>
         {
-            var balance = service.FindBalance(request.GiftCode) ?? throw new PosException("balance", "No se encontró el código de regalo o crédito.");
-            Add(balance.Kind, Minor(request.GiftAmount), balance.Code, balance.Id);
+            var draft = new SaleRequest(request.OperationId, request.LocationId, request.Lines.Select(ToCartLine).ToArray(), [], Minor(request.Discount), request.GlobalDiscountBasisPoints, CustomerId: request.CustomerId, DiscountApproval: request.DiscountApproval);
+            var quote = service.QuoteSale(draft); var payments = new List<TenderInput>();
+            if (request.SplitPayments is { Count: > 0 } splits)
+            {
+                foreach (var split in splits)
+                {
+                    var applied = Minor(split.Applied);
+                    if (applied <= 0) continue;
+                    var received = split.Kind == TenderKind.Cash ? Minor(split.Received) : applied;
+                    payments.Add(new(split.Kind, applied, received, split.Reference, split.BalanceId));
+                }
+                if (payments.Sum(payment => payment.AppliedMinor) != quote.TotalMinor)
+                    throw new PosException("payment_total", "La suma de los pagos aplicados debe ser igual al saldo de la venta.");
+            }
+            else
+            {
+                void Add(TenderKind kind, long amount, string reference = "", Guid? balance = null) { if (amount > 0) payments.Add(new(kind, amount, kind == TenderKind.Cash ? Minor(request.CashReceived) : amount, reference, balance)); }
+                Add(TenderKind.ManualCard, Minor(request.Card), request.PaymentReference); Add(TenderKind.Transfer, Minor(request.Transfer), request.PaymentReference);
+                if (request.GiftAmount > 0)
+                {
+                    var balance = service.FindBalance(request.GiftCode) ?? throw new PosException("balance", "No se encontró el código de regalo o crédito.");
+                    Add(balance.Kind, Minor(request.GiftAmount), balance.Code, balance.Id);
+                }
+                var cashApplied = quote.TotalMinor - payments.Sum(payment => payment.AppliedMinor);
+                if (cashApplied < 0 || cashApplied > Minor(request.CashReceived)) throw new PosException("payment", "Los pagos no cubren el total o exceden el saldo sin efectivo.");
+                Add(TenderKind.Cash, cashApplied);
+            }
+            return draft with { Payments = payments };
+        });
+        var sale = service.ConfirmSale(frozen);
+        var printState = ""; var printDetail = "";
+        try
+        {
+            var workspace = service.GetPrinterWorkspace();
+            var ticket = workspace.Tickets.Where(item => item.SaleId == sale.Id).OrderByDescending(item => item.CreatedUtc).FirstOrDefault();
+            if (ticket is not null) { printState = ticket.State; printDetail = ticket.LastError; }
         }
-        var cashApplied = quote.TotalMinor - payments.Sum(payment => payment.AppliedMinor);
-        if (cashApplied < 0 || cashApplied > Minor(request.CashReceived)) throw new PosException("payment", "Los pagos no cubren el total o exceden el saldo sin efectivo.");
-        Add(TenderKind.Cash, cashApplied);
-        var sale = service.ConfirmSale(draft with { Payments = payments });
-        return new(sale.Id, sale.Number, Amount(sale.TotalMinor), Amount(sale.Payments.Sum(payment => payment.ChangeMinor)), "Ticket interno guardado; impresión disponible en Operación.");
+        catch (PosException) { }
+        return new(sale.Id, sale.Number, Amount(sale.TotalMinor), Amount(sale.Payments.Sum(payment => payment.ChangeMinor)),
+            "Venta confirmada.", printState, printDetail, sale.Payments);
     }
     public void MoveCash(Guid operationId, decimal amount, string reason) => service.MoveCash(operationId, amount < 0 ? -Minor(-amount) : Minor(amount), reason);
     public string CloseShift(Guid operationId, decimal counted, string reason)
     {
         var count = service.SubmitCashCount(Related(operationId, "count"), Minor(counted), "Total contado desde pantalla", reason);
         var shift = service.CloseShift(operationId, count.Id, reason);
-        return $"Turno cerrado · Esperado {Amount(shift.ExpectedMinor ?? 0):F2} · Contado {counted:F2} · Diferencia {Amount((shift.CountedMinor ?? 0) - (shift.ExpectedMinor ?? 0)):F2}";
+        return $"Turno cerrado · Esperado {Amount(shift.ExpectedMinor ?? 0).ToString($"F{Scale}", CultureInfo.InvariantCulture)} · Contado {counted.ToString($"F{Scale}", CultureInfo.InvariantCulture)} · Diferencia {Amount((shift.CountedMinor ?? 0) - (shift.ExpectedMinor ?? 0)).ToString($"F{Scale}", CultureInfo.InvariantCulture)}";
     }
     public void ReturnSale(UiReturnRequest request)
     {
@@ -139,8 +179,9 @@ public sealed class PosOperationsUiAdapter(PosService service) : IOperationsUiAd
         if (sale.LocationId != request.LocationId) throw new PosException("return_location", "Devuelve en la ubicación original del ticket; después puedes trasladar las prendas.");
         var line = sale.Lines.SingleOrDefault(item => item.VariantId == request.VariantId) ?? throw new PosException("return_line", "La variante no está en este ticket.");
         var method = request.RefundMethod switch { "Saldo a favor" => TenderKind.StoreCredit, "Tarjeta manual" => TenderKind.ManualCard, "Transferencia" => TenderKind.Transfer, _ => TenderKind.Cash };
-        if (method is TenderKind.ManualCard or TenderKind.Transfer) throw new PosException("refund_reference", "La reversión externa requiere comprobante; utiliza la API de devolución con su referencia o emite crédito de tienda.");
-        service.ReturnSale(new(request.OperationId, sale.Id, [new(line.Id, request.Quantity, request.Salable ? StockDisposition.Salable : StockDisposition.Damaged)], method, request.Reason));
+        if (method is TenderKind.ManualCard or TenderKind.Transfer && string.IsNullOrWhiteSpace(request.Reference))
+            throw new PosException("refund_reference", "Ingresa la referencia del comprobante de reversión o transferencia de reembolso.");
+        service.ReturnSale(new(request.OperationId, sale.Id, [new(line.Id, request.Quantity, request.Salable ? StockDisposition.Salable : StockDisposition.Damaged)], method, request.Reason, request.Reference));
     }
     public void CreateCustomer(Guid operationId, string name, string contact) => service.SaveCustomer(operationId, new(Guid.Empty, name, contact, "", "", "", "", true, DateTimeOffset.MinValue));
     public string CreateLayaway(UiLayawayRequest request)
@@ -192,4 +233,22 @@ public sealed class PosOperationsUiAdapter(PosService service) : IOperationsUiAd
         if (job.State == "Failed") throw new PosException("print_failed", job.LastError);
     }
     public void OpenDrawer(Guid operationId, string reason) => service.OpenDrawer(operationId, reason);
+    public IReadOnlyList<CatalogItem> GetCatalogItems() => service.HasPermission(Permissions.Sell) || service.HasPermission(Permissions.CatalogManage) ? service.SearchCatalog() : [];
+    public string? ResolveImagePath(string? imageKey) => _images.Resolve(imageKey);
+    public TerminalDispatchLocationState SaveDispatchLocation(Guid locationId) => service.SaveTerminalDispatchLocation(locationId);
+    public DiscountApproval AuthorizeDiscount(string username, string password, string reason) => service.AuthorizeSupervisorDiscount(new(username, password, reason));
+    public BalanceRecord? FindBalance(string code) => service.FindBalance(code);
+    public IReadOnlyList<ShiftView> GetShifts() => service.HasPermission(Permissions.CashClose) ? service.ListShifts() : [];
+    public IReadOnlyList<ShiftCashEntryView> GetShiftCashEntries(Guid shiftId) => service.GetShiftCashEntries(shiftId);
+    public CashCount SubmitDenominationCount(Guid operationId, IReadOnlyList<DenominationCount> denominations, string reason) => service.SubmitDenominationCount(operationId, denominations, reason);
+    public ShiftRecord CloseShiftWithCount(Guid operationId, Guid countId, string reason) => service.CloseShift(operationId, countId, reason);
+    public IReadOnlyList<SaleRecord> GetSaleRecords() => service.HasPermission(Permissions.Sell) ? service.ListSales() : [];
+    public SaleRecord GetSaleRecord(Guid saleId) => service.GetSale(saleId);
+    public IReadOnlyList<ReturnRecord> GetReturnRecords() => service.HasPermission(Permissions.Sell) ? service.ListReturns() : [];
+    public void ReturnSaleLines(Guid operationId, Guid saleId, IReadOnlyList<ReturnInput> lines, TenderKind refundKind, string reason, string reference = "") =>
+        service.ReturnSale(new(operationId, saleId, lines, refundKind, reason, reference));
+    public ExchangeEstimate QuoteExchange(Guid saleId, IReadOnlyList<ReturnInput> returned, Guid locationId, IReadOnlyList<CartLine> replacement) =>
+        service.QuoteExchangeWithCredit(saleId, returned, locationId, replacement);
+    public SaleRecord ConfirmExchange(Guid operationId, Guid saleId, IReadOnlyList<ReturnInput> returned, Guid locationId, IReadOnlyList<CartLine> replacement, IReadOnlyList<TenderInput> difference, string reason) =>
+        service.ExchangeWithCredit(operationId, saleId, returned, locationId, replacement, difference, reason);
 }
