@@ -43,7 +43,7 @@ El repositorio inicial contenía únicamente el prompt. Ahora tiene ocho proyect
 
 Las comprobaciones incluyen operación comercial en efectivo con `IsDemo=false` y rechazo de proveedores simulados, cierres normales y supervisados con corte vigente y recuperación completa del mismo POS. El ensayo de instalador utiliza su propio AppId, directorio y registro; no modifica la instalación ni los datos normales del operador. La actualización de paquetes usa el mismo payload en dos versiones: la conservación de datos entre esquemas se comprueba por separado en la suite de migraciones.
 
-Capturas seleccionadas: [inventario](evidencia/fase03-inventario.png), [venta](evidencia/fase04-venta.png), [cierre](evidencia/fase06-cierre-impreso.png), [integración simulada](evidencia/fase10-integracion-simulada.png) y [respaldos](evidencia/fase12-respaldos.png).
+Evidencia vigente: [resumen 0.5.0](evidencia/produccion-0.5.0.json), [Ventas](evidencia/pos-ventas-0.5.0.png), [Caja](evidencia/pos-caja-0.5.0.png), [preparar producción](evidencia/produccion-preparacion.png), [vista previa de importación](evidencia/importacion-base-vista-previa.png) y [recuperación completada](evidencia/importacion-base-completada.png). Las capturas anteriores de inventario, ventas, cierres, integración simulada y respaldos se conservan como historial.
 
 Los resúmenes históricos [auditoría 0.4.0](evidencia/auditoria-0.4.0.json) y [corte 0.3.0 de fases 03–13](evidencia/fase03-13-resumen.json) describen sus entregas originales; las métricas vigentes son las de la tabla anterior.
 Código publicado en el [repositorio privado](https://github.com/hdanqw1221-debug/pos-ropa), con rama main y workflow Windows para push/pull request.
