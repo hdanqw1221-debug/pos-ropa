@@ -29,6 +29,7 @@ internal static class QuickInventoryUiSmoke
         capture(window, "producto-alta-rapida.png");
         await Invoke(control, "SaveAsync"); var product = service.ResolveBarcode("001234500001");
         check("Alta rápida: nombre, código con ceros, precio y cuatro existencias en una confirmación", product is { Price: 125.50m } && service.GetInventoryLedger().Single().QuantityDelta == 4);
+        Field<TabControl>(control, "_tabs").SelectedIndex = 1;
         Text(control, "_stockCode", "001234500001");
         var enter = KeyEvent(Key.Enter); Field<TextBox>(control, "_stockCode").RaiseEvent(enter); await Until(() => !control.IsBusy);
         check("S37 USB HID: Enter resuelve el producto exacto sin guardar ni cambiar existencias", enter.Handled && Field<CatalogItem>(control, "_stockItem").VariantId == product!.VariantId && service.GetInventoryLedger().Count == 1);

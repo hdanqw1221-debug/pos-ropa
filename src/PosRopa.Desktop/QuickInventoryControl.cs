@@ -125,9 +125,9 @@ public sealed class QuickInventoryControl : UserControl
             balance = _service.GetInventory(new(LocationId: location)).Single(item => item.VariantId == found.VariantId && item.Condition == InventoryCondition.Salable); },
             () => { _stockItem = found; _stockBalance = balance; _stockCost.Text = (balance!.AverageUnitCost ?? found!.InitialCost ?? 0m).ToString(CultureInfo.InvariantCulture);
                 _stockDetail.Text = $"{found!.Name} · {found.Size} / {found.Color}\nDisponible: {balance.Available} · Reservado: {balance.Reserved} · {balance.Location}";
-                _stockQuantity.Focus(); _stockQuantity.SelectAll(); }, null);
+                }, null);
         }
-        finally { _busy = false; SetEnabled(); }
+        finally { _busy = false; SetEnabled(); if (_stockItem is not null) { _stockQuantity.Focus(); _stockQuantity.SelectAll(); } }
     }
     private async Task ReceiveAsync()
     {
