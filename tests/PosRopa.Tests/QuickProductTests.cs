@@ -46,6 +46,7 @@ public sealed class QuickProductTests : IDisposable
         Assert.Throws<PosException>(() => _service.CreateQuickProduct(Request("OTRO") with { Quantity = -1 }));
         // El costo cabe en catálogo, pero excede el promedio de inventario después de insertar la variante: se revierte todo.
         Assert.Throws<PosException>(() => _service.CreateQuickProduct(Request("OTRO") with { Cost = 10_000_000_000_000m }));
+        Assert.Throws<PosException>(() => _service.CreateQuickProduct(Request("OTRO") with { Cost = 10_000_000_000_000m, Quantity = 0 }));
         Assert.Single(_service.SearchCatalog()); Assert.Single(_service.GetInventoryLedger());
     }
     [Fact]

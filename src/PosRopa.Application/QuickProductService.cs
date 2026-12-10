@@ -38,9 +38,10 @@ public sealed partial class PosService
                     throw new PosException("duplicate_reference", "La referencia generada ya existe. Revisa el catálogo.");
                 EnsureUnique(catalog.Append(entry));
                 data.InsertProduct(product); data.InsertVariant(entry.Variant); data.ReplaceBarcodes(entry.Variant.Id, entry.Barcodes);
+                var costMicros = InventoryCost.FromAmount(request.Cost, profile.CurrencyScale);
                 if (request.Quantity > 0)
                     data.ApplyStockMovement(InventoryMovement(request.OperationId, entry.Variant.Id, request.LocationId,
-                        InventoryCondition.Salable, request.Quantity, 0, 0, InventoryCost.FromAmount(request.Cost, profile.CurrencyScale),
+                        InventoryCondition.Salable, request.Quantity, 0, 0, costMicros,
                         true, "opening", reason, product.Reference, actor.Id, profile.BranchId), 0);
                 InventoryAudit(data, actor.Id, request.OperationId, "catalogo.alta_rapida", reason, entry.Variant.Id.ToString());
                 return new QuickProductResult(Item(entry, profile.CurrencyScale, true), request.Quantity, request.LocationId);
