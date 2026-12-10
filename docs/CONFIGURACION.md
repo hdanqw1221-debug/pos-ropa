@@ -1,4 +1,9 @@
-# Configuración — 0.5.0
+# Configuración — 0.6.0
+
+Para la caja USB, **Impresora y lector HID** incluye **Preparar XPOS S37 USB**
+y un selector de colas para **T150 · 58 mm**. La preparación carga valores; después
+se guardan y prueban. El corte permanece apagado. No se instala un controlador
+ni se modifica el firmware. Consulta [la guía de equipos USB](PRODUCTOS_Y_EQUIPOS_USB.md).
 
 El asistente crea StoreProfile; Configuración lo edita con
 configuracion.administrar. Los identificadores permanecen estables. Los valores

@@ -104,7 +104,7 @@
        <Button x:Name="SalesNav" Content="Ventas (POS)" Style="{StaticResource Nav}" Tag="sales" Click="Navigate_Click" />
        <Button x:Name="CashNav" Content="Caja" Style="{StaticResource Nav}" Tag="cash" Click="Navigate_Click" />
        <Button x:Name="HistoryNav" Content="Historial y cambios" Style="{StaticResource Nav}" Tag="history" Click="Navigate_Click" />
-       <Button x:Name="CatalogNav" Content="Catálogo" Style="{StaticResource Nav}" Tag="catalog" Click="Navigate_Click" />
+       <Button x:Name="CatalogNav" Content="Productos y stock" Style="{StaticResource Nav}" Tag="catalog" Click="Navigate_Click" />
        <Button x:Name="OperationsNav" Content="Operación de tienda" Style="{StaticResource Nav}" Tag="operations" Click="Navigate_Click" />
        <Button x:Name="AdvancedNav" Content="Gestión operativa" Style="{StaticResource Nav}" Tag="advanced" Click="Navigate_Click" />
        <Button x:Name="DatabaseImportNav" Content="Importar datos y respaldos" FontSize="11" Style="{StaticResource Nav}" Tag="database-import" Click="Navigate_Click" />

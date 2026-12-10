@@ -1,4 +1,19 @@
-# Contratos implementados — 0.5.0
+# Contratos implementados — 0.6.0
+
+`CreateQuickProduct(QuickProductRequest)` es un caso local idempotente con ID
+estable: crea producto/variante/código y existencia inicial en una única escritura.
+Requiere catálogo, costos e inventario antes de recuperar cualquier resultado.
+Valida ubicación en la sucursal, conserva ceros en el código y genera código
+Code128 interno de doce dígitos si está vacío. Rechaza duplicados y revierte
+catálogo si falla la entrada de stock. Devuelve `QuickProductResult`; no agrega
+una ruta HTTP. Los formularios remotos existentes conservan su contrato.
+
+`QuickInventoryJournal` conserva `QuickProductRequest` o `StockAdjustmentRequest`
+antes de escribir; mutex por ruta, temporal vaciado y renombrado protegen el diario.
+Su archivo se limita a datos/usuario/sucursal y no se sube a Git ni al ZIP de base
+e imágenes. `PeripheralPresets.T150Usb58` prepara Windows RAW, 58 mm, ibm850/tabla2,
+cuatro líneas y corte apagado. `UsbThermalSetupControl` enumera colas locales y
+carga campos, sin guardar perfil, imprimir ni abrir cajón.
 
 PosService es una clase parcial en src/PosRopa.Application. Require revalida
 sesión, actividad, marca de seguridad, permiso persistido y acceso a terminal en

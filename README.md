@@ -1,13 +1,13 @@
 # POS Ropa
 
 POS de escritorio en español para Windows, WPF / .NET 10 y SQLite. Versión
-**0.5.0**: caja local sin datáfono, recuperación de datos, catálogo, compras, ventas, caja, devoluciones,
+**0.6.0**: alta rápida de productos con stock, entrada por escáner USB, perfil térmico de 58 mm, recuperación de datos, compras, ventas, caja, devoluciones,
 cambios, clientes, apartados, regalos, reportes y operación mediante servidor central.
 Los permisos se comprueban en los casos de uso. Los cobros, saldos y movimientos de
 stock se confirman juntos y conservan un identificador para recuperar reintentos.
 
 [Repositorio privado](https://github.com/hdanqw1221-debug/pos-ropa) ·
-[Descargar instalador](https://github.com/hdanqw1221-debug/pos-ropa/releases/tag/v0.5.0)
+[Descargar instalador](https://github.com/hdanqw1221-debug/pos-ropa/releases/tag/v0.6.0)
 
 El país, la moneda y las políticas iniciales son de demostración. Los adaptadores
 bancarios y fiscales incluidos son simuladores; su activación en un comercio real
@@ -17,14 +17,14 @@ distingue pruebas automáticas, instalación y comprobaciones físicas pendiente
 ## Abrir el programa
 
 Haz doble clic en **Iniciar_POS.cmd**. El lanzador usa la publicación disponible
-en artifacts/release/app-0.5.0; si falta, compila en una carpeta de desarrollo aislada.
+en artifacts/release/app-0.6.0; si falta, compila en una carpeta de desarrollo aislada.
 El instalador reproducible se genera con:
 
 ~~~powershell
 powershell -NoProfile -File scripts/build-installer.ps1
 ~~~
 
-Resultado: artifacts/release/PosRopa-0.5.0-win-x64-Setup.exe. Instala por usuario,
+Resultado: artifacts/release/PosRopa-0.6.0-win-x64-Setup.exe. Instala por usuario,
 incluye el runtime y conserva los datos al actualizar o desinstalar. Consulta
 [instalación y actualización](docs/INSTALACION_Y_ACTUALIZACION.md).
 
@@ -53,6 +53,13 @@ No se borran datos existentes. Consulta [actualización y recuperación](docs/AC
 y [preparación de la caja](docs/PRODUCCION_LOCAL.md).
 
 ## Primer recorrido
+
+Para una sola prenda usa **Productos y stock → + Agregar producto**: nombre,
+precio, costo, código escaneado o generado y unidades iniciales se guardan juntos.
+**Ingresar existencias por escáner** permite sumar unidades de una prenda existente.
+La configuración incluye **Preparar XPOS S37 USB** y un selector de cola para
+**T150 USB de 58 mm**, con prueba y corte desactivado. Consulta la
+[guía sencilla de productos y equipos USB](docs/PRODUCTOS_Y_EQUIPOS_USB.md).
 
 1. En **Catálogo → Archivos**, previsualiza y confirma la plantilla de seis
    variantes, o crea tu matriz de tallas y colores.

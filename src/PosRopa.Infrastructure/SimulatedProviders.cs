@@ -32,7 +32,7 @@ public sealed class SimulatedIntegratedPaymentProvider(string? journalPath = nul
             {
                 var reject = RejectNextAuthorization; RejectNextAuthorization = false;
                 return reject ? new(ExternalState.Rejected, "", "simulated_decline") :
-                    new(ExternalState.Approved, $"SIM-PAY-{request.OperationId:D}", "simulated_only");
+                    new(ExternalState.Approved, $"SIM-PAY-{SafeReferenceId(request.OperationId)}", "simulated_only");
             });
             if (LoseNextAuthorizationResponse)
             {
@@ -60,7 +60,7 @@ public sealed class SimulatedIntegratedPaymentProvider(string? journalPath = nul
                     throw new PosException("simulated_reversal", "La reversión debe coincidir con el importe y moneda autorizados.");
                 if (entries.Any(entry => entry.Kind == "reversal" && JsonSerializer.Deserialize<IntegratedReversal>(entry.RequestJson)!.AuthorizationOperationId == request.AuthorizationOperationId))
                     throw new PosException("simulated_reversal_exists", "La autorización ya tiene una reversión con otra clave.");
-                return new(ExternalState.Compensated, $"SIM-REV-{request.OperationId:D}", "simulated_only");
+                return new(ExternalState.Compensated, $"SIM-REV-{SafeReferenceId(request.OperationId)}", "simulated_only");
             });
             if (LoseNextReversalResponse)
             {
@@ -70,6 +70,10 @@ public sealed class SimulatedIntegratedPaymentProvider(string? journalPath = nul
             return result;
         }
     }
+
+    // Los guiones de un GUID pueden unir bloques de dígitos y parecer un PAN válido.
+    // Un separador alfabético mantiene cada bloque en un máximo de doce dígitos.
+    private static string SafeReferenceId(Guid operationId) => operationId.ToString("D").Replace('-', 'X');
 }
 
 /// <summary>Emisor fiscal de demostración, sin validez tributaria. Rechazo y pérdida de respuesta son inyectables.</summary>

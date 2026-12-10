@@ -1,5 +1,12 @@
 # Periféricos e impresión
 
+La versión 0.6.0 agrega preparación de **XPOS S37 USB HID** y **T150 USB de 58 mm**.
+El selector enumera colas del Windows local, prepara 58 mm y deja el corte
+desactivado. El codificador fija fuente y tamaño normales antes de envolver texto
+a 32 columnas. La selección no imprime ni certifica firmware; controlador,
+acentos, lectura y salida física deben verificarse en el equipo instalado.
+Pasos y límites: [productos y equipos USB](PRODUCTOS_Y_EQUIPOS_USB.md).
+
 La implementación de transporte está en `src/PosRopa.Infrastructure/ReceiptPrinter.cs`; sus contratos públicos están en `src/PosRopa.Application/PeripheralContracts.cs`. No hay modelos físicos certificados en esta entrega. La simulación y una prueba TCP local comprueban construcción y entrega de bytes; no prueban papel, corte, lector ni cajón reales.
 
 ## Perfiles y prueba del equipo

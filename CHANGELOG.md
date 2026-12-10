@@ -1,5 +1,14 @@
 # Historial
 
+## 0.6.0 — 2026-12-09
+
+- **Productos y stock**: alta de una prenda con código escaneado o generado y existencias iniciales en una sola transacción; referencia y SKU automáticos.
+- Entrada de unidades por escáner, cantidad, costo y motivo; ubicación inicial alineada con el despacho de Ventas y protección por versión del saldo.
+- Diario local con solicitud e ID persistentes para recuperar entradas inciertas sin duplicar existencias, incluso al reabrir el formulario.
+- Preparación de lector **XPOS S37 USB HID**, Enter/Tab y prefijo; cola Windows para **T150 USB de 58 mm**, corte apagado, fuente normal y formato de etiqueta de papel térmico.
+- Guía de operación y configuración USB, pruebas de atomicidad, permisos, reintentos y recorrido WPF. Pendiente comprobar los equipos físicos y su controlador.
+- Las nuevas referencias del simulador separan los bloques del GUID con letras para evitar falsos números de tarjeta; se conserva la protección PAN y no se reescriben referencias históricas.
+
 ## 0.5.0 — 2026-12-09
 
 Preparación para una caja local con efectivo y ticket comercial, sin datáfono.

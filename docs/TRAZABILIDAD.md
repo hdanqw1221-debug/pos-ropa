@@ -1,5 +1,13 @@
 # Matriz de trazabilidad
 
+La solicitud de simplificación de inventario y compatibilidad USB de 0.6.0 se
+implementa en `QuickProductService`, `QuickInventoryControl`, `QuickInventoryJournal`,
+`PeripheralPresets` y `UsbThermalSetupControl`. `QuickProductTests` comprueba
+atomicidad de catálogo/stock, duplicados, permisos, reintentos y formato térmico;
+`QuickInventoryUiSmoke` recorre alta, escaneo Enter/Tab, entrada, recuperación de
+respuesta perdida y preparación de cola. El manual específico es
+[productos y equipos USB](PRODUCTOS_Y_EQUIPOS_USB.md). No se certifica hardware físico.
+
 La entrega 0.5.0 agrega la conservación entre actualizaciones y la preparación de
 la caja local sin datáfono. `DatabaseImportTests` comprueba recuperación íntegra,
 WAL, autenticación de origen, migración de la copia y destino no sobrescrito;

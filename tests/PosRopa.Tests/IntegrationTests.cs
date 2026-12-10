@@ -51,6 +51,21 @@ public sealed class IntegrationTests : IDisposable
     private static void Error(string code, Action action) => Assert.Equal(code, Assert.Throws<PosException>(action).Code);
 
     [Fact]
+    public void SimulatedReferenceNeverJoinsGuidDigitsIntoACardNumberAndPanProtectionRemains()
+    {
+        var operation = Guid.Parse("41111111-1111-1111-abcd-abcdefabcdef");
+        var payment = _service.InitiateIntegratedSale(operation, Request());
+        Assert.True(payment.ProviderApproved);
+        var sale = _service.ConfirmIntegratedSale(operation);
+        Assert.Equal(payment.Reference, sale.Payments.Single().Reference);
+        Assert.Contains('X', payment.Reference);
+        Assert.Equal(payment.Reference, Reopen().ListIntegratedPayments().Single().Reference);
+        Error("card_data", () => _service.ConfirmSale(new(Guid.NewGuid(), _location, [new(_variant, 1)],
+            [new(TenderKind.ManualCard, 10000, 0, "4111111111111111")])));
+        Assert.Single(_service.ListSales());
+    }
+
+    [Fact]
     public void LostAuthorizationResponseIsQueriedAfterRestartAndAppliedExactlyOnce()
     {
         _payments.LoseNextAuthorizationResponse = true;

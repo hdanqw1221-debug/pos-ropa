@@ -53,6 +53,7 @@ public partial class CatalogControl : UserControl
             availableByVariant.GetValueOrDefault(item.VariantId, 0))).ToList();
         CountText.Text = $"{items.Count} variantes · {profile.CurrencyCode} · {_scale} decimales";
         ManageTabs.Visibility = _service.HasPermission(Permissions.CatalogManage) ? Visibility.Visible : Visibility.Collapsed;
+        QuickActions.Visibility = _service.HasPermission(Permissions.CatalogManage) && _service.HasPermission(Permissions.InventoryAdjust) && _service.HasPermission(Permissions.CostsRead) ? Visibility.Visible : Visibility.Collapsed;
         if (!_labelSettingsLoaded && ManageTabs.Visibility == Visibility.Visible)
         {
             var settings = _service.GetLabelSettings();
@@ -69,6 +70,26 @@ public partial class CatalogControl : UserControl
     }
 
     private string Money(decimal value) => value.ToString($"F{_scale}", CultureInfo.InvariantCulture);
+    private void QuickProduct_Click(object sender, RoutedEventArgs e) => OpenQuick(false);
+    private void QuickStock_Click(object sender, RoutedEventArgs e) => OpenQuick(true);
+    private void OpenQuick(bool receive)
+    {
+        var control = new QuickInventoryControl(_service, _run, receive);
+        var window = new Window { Title = receive ? "Ingresar existencias" : "Agregar producto", Content = control,
+            Width = 870, Height = 780, MinWidth = 720, MinHeight = 650, Background = Brushes.White,
+            Owner = Window.GetWindow(this), WindowStartupLocation = WindowStartupLocation.CenterOwner };
+        window.Closing += (_, args) => { if (control.IsBusy) args.Cancel = true; };
+        var actorId = _service.GetSession()?.UserId;
+        var sessionWatch = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+        sessionWatch.Tick += (_, _) => { var session = _service.GetSession(); if (!control.IsBusy && (session is null || session.IsLocked || session.UserId != actorId)) window.Close(); };
+        window.Closed += (_, _) => sessionWatch.Stop(); sessionWatch.Start();
+        window.ShowDialog();
+        SearchBox.Clear(); Refresh(); if (control.LastVariantId is Guid id) Select(id);
+    }
+    private void Roll58_Click(object sender, RoutedEventArgs e)
+    {
+        LabelWidth.Text = "58"; LabelHeight.Text = "40"; LabelMargin.Text = "5"; LabelDpi.SelectedIndex = 0;
+    }
     internal void SelectVariant(Guid id) => Select(id);
     private void Select(Guid id)
     {
@@ -78,7 +99,14 @@ public partial class CatalogControl : UserControl
     private async void Search_Click(object sender, RoutedEventArgs e) => await _run(() => { }, Refresh, null);
     private async void Search_KeyDown(object sender, KeyEventArgs e)
     {
-        if (e.Key == Key.Enter) { e.Handled = true; await _run(() => { }, Refresh, null); }
+        ScannerPreferences prefs;
+        try { prefs = new ScannerPreferencesStore(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PosRopa", "scanner-ui.json")).Load(); }
+        catch (PosException) { prefs = new(); }
+        if (e.Key != Key.Enter && !(e.Key == Key.Tab && prefs.Suffix == ScannerSuffix.Tab && SearchBox.Text.Length > 0)) return;
+        e.Handled = true; var code = SearchBox.Text;
+        if (prefs.Prefix.Length > 0 && code.StartsWith(prefs.Prefix, StringComparison.Ordinal)) code = code[prefs.Prefix.Length..];
+        CatalogItem? exact = null;
+        await _run(() => exact = _service.ResolveBarcode(code), () => { SearchBox.Text = exact?.Reference ?? code; Refresh(); if (exact is not null) Select(exact.VariantId); }, null);
     }
     private async void Archived_Changed(object sender, RoutedEventArgs e)
     {

@@ -1,5 +1,12 @@
 # Inventario y compras
 
+La versión 0.6.0 incorpora una entrada sencilla desde **Productos y stock**:
+**+ Agregar producto** crea catálogo y stock juntos; **Ingresar existencias por
+escáner** identifica la talla/color, muestra el saldo y suma unidades con costo y
+motivo, conservando la versión del saldo. El valor inicial de ubicación coincide
+con el despacho de Ventas. El diario local guarda la solicitud antes de escribir;
+reabrir el formulario recupera el mismo ID. Consulta [la guía USB](PRODUCTOS_Y_EQUIPOS_USB.md).
+
 La fase 03 incorpora existencias por variante, ubicación y condición, un libro de movimientos inmutable, compras parciales, devoluciones a proveedor, traslados y conteos físicos. SQLite confirma cada caso completo o revierte todos sus cambios. El inventario inicial del catálogo es cero: crear una variante o importar su costo inicial no incorpora prendas.
 
 ## Operación desde la aplicación

@@ -36,6 +36,7 @@ public static class EscPosEncoder
             throw new PosException("printer_content", "El recibo contiene caracteres de control o supera el tamaño permitido.");
         using var bytes = new MemoryStream();
         bytes.Write([0x1b, 0x40, 0x1b, 0x74, (byte)profile.EscPosCodePage]);
+        bytes.Write([0x1b, 0x21, 0x00, 0x1d, 0x21, 0x00]); // Fuente normal: evita ancho/alto heredados en papel estrecho.
         var encoding = GetEncoding(profile);
         var columns = profile.PaperWidthMm == 58 ? 32 : 48;
         try

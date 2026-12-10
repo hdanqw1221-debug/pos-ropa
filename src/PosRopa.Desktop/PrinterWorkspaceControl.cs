@@ -47,6 +47,12 @@ public sealed class PrinterWorkspaceControl : UserControl
         var configuration = Page("Perfil y prueba", out _configurationPage);
         _transport.ItemsSource = Enum.GetValues<PrinterTransport>(); _transport.SelectedItem = PrinterTransport.Simulated;
         _paper.ItemsSource = new[] { 58, 80 }; _paper.SelectedItem = 80;
+        if (adapter is PosOperationsUiAdapter) configuration.Children.Add(new UsbThermalSetupControl(profile =>
+        {
+            _name.Text = profile.Name; _transport.SelectedItem = profile.Transport; _paper.SelectedItem = profile.PaperWidthMm;
+            _encoding.Text = profile.EncodingName; _codePage.Text = profile.EscPosCodePage.ToString(CultureInfo.InvariantCulture);
+            _feed.Text = profile.FeedLines.ToString(CultureInfo.InvariantCulture); _cut.IsChecked = profile.Cut;
+        }));
         configuration.Children.Add(Fields(("Transporte", _transport), ("Papel mm", _paper), ("Nombre / cola RAW Windows", _name), ("Codificación", _encoding), ("Tabla ESC/POS", _codePage),
             ("Host TCP del equipo", _host), ("Puerto TCP del equipo", _port), ("Tiempo de espera ms", _timeout), ("Líneas de avance", _feed)));
         configuration.Children.Add(_cut);

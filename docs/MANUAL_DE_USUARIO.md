@@ -1,4 +1,11 @@
-# Manual de usuario — 0.5.0
+# Manual de usuario — 0.6.0
+
+## Agregar productos y cargar existencias
+
+En **Productos y stock**, **+ Agregar producto** reúne nombre, código, precio,
+costo y unidades iniciales. **Ingresar existencias por escáner** suma unidades de
+una prenda ya creada. La guía [productos y equipos USB](PRODUCTOS_Y_EQUIPOS_USB.md)
+incluye el lector XPOS S37 y la impresora T150 de 58 mm conectados por USB.
 
 ## Actualizaciones, copias y producción local
 

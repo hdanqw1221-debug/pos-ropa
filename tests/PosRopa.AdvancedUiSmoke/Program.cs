@@ -224,6 +224,7 @@ internal static class Program
         Check("Cajero no ve registros de pagos del administrador", Field<DataGrid>(control, "_paymentsGrid").Items.Count == 0);
         window.Close();
         await ProductionUiSmoke.Run(output, Check, (prepared, name) => Capture(prepared, output, name));
+        await QuickInventoryUiSmoke.Run(output, Check, (prepared, name) => Capture(prepared, output, name));
         await DatabaseImportUiSmoke.Run(output, Check, (imported, name) => Capture(imported, output, name));
     }
 

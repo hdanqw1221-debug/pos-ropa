@@ -317,6 +317,12 @@ public sealed class AdvancedOperationsControl : UserControl
         Note(page, "El perfil inicial simula. La cola Windows debe aceptar ESC/POS. Un envío aceptado no confirma papel; prueba acentos, código, avance y corte con el equipo.");
         SetItems(_printerTransport, new[] { new TransportChoice(PrinterTransport.Simulated, "Simulación"), new TransportChoice(PrinterTransport.WindowsRaw, "Cola Windows RAW"), new TransportChoice(PrinterTransport.Tcp, "Conexión TCP") });
         SetItems(_printerPaper, new[] { new PaperChoice(58, "58 mm"), new PaperChoice(80, "80 mm") });
+        page.Children.Add(new UsbThermalSetupControl(profile =>
+        {
+            _printerName.Text = profile.Name; _printerTransport.SelectedValue = profile.Transport; _printerPaper.SelectedValue = profile.PaperWidthMm;
+            _printerEncoding.Text = profile.EncodingName; _printerCodePage.Text = profile.EscPosCodePage.ToString(CultureInfo.InvariantCulture);
+            _printerFeed.Text = profile.FeedLines.ToString(CultureInfo.InvariantCulture); _printerCut.IsChecked = profile.Cut;
+        }));
         page.Children.Add(Fields(("Transporte", _printerTransport), ("Nombre de cola / perfil", _printerName), ("Papel", _paperOrWidth()), ("Codificación del texto", _printerEncoding), ("Tabla ESC/POS del equipo", _printerCodePage), ("Líneas de avance", _printerFeed)));
         FrameworkElement _paperOrWidth() => _printerPaper;
         page.Children.Add(Fields(("Host TCP", _printerHost), ("Puerto", _printerPort), ("Tiempo de espera TCP, ms", _printerTimeout)));
@@ -341,6 +347,12 @@ public sealed class AdvancedOperationsControl : UserControl
             }
         };
         page.Children.Add(Fields(("Sufijo de captura", _scannerSuffix), ("Prefijo opcional del lector", _scannerPrefix), ("Dispositivo HID configurado", _scannerDevice)));
+        page.Children.Add(Buttons(Button("Preparar XPOS S37 USB", () =>
+        {
+            _scannerSuffix.SelectedItem = ScannerSuffix.Enter; _scannerPrefix.Clear(); _scannerDevice.Text = "XPOS S37 · USB HID";
+            _scannerTestResult.Text = "Perfil preparado. Configura el lector como teclado USB HID con Enter y pulsa Guardar lector HID. Usa F2 y escanea en el campo de código; esta opción no reprograma el dispositivo.";
+            return Task.CompletedTask;
+        }, true)));
         page.Children.Add(Buttons(Button("Guardar lector HID", SaveScannerPreferencesAsync)));
         page.Children.Add(Fields(("Prueba de lectura HID (escanea aquí y pulsa sufijo)", _scannerTestInput)));
         page.Children.Add(Buttons(Button("Probar lectura", () => { TestScannerResolution(); return Task.CompletedTask; }, true)));

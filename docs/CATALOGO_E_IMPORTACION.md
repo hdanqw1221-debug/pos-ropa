@@ -1,5 +1,12 @@
 # Catálogo, importación y etiquetas — fase 02
 
+Desde 0.6.0, **Productos y stock → + Agregar producto** permite guardar una prenda
+con código escaneado o interno, precio, costo y existencias iniciales en una sola
+confirmación. **Ingresar existencias por escáner** repone una prenda existente.
+La matriz y edición completa siguen disponibles para modelos con varias tallas.
+Véase [productos y equipos USB](PRODUCTOS_Y_EQUIPOS_USB.md), incluido el formato
+de etiqueta sobre papel de 58 mm. Estos casos conservan los permisos de costos.
+
 ## Modelos y variantes
 
 En Catálogo puedes buscar por nombre, referencia, categoría, marca, colección,
@@ -44,7 +51,8 @@ se borran. Reactivar un modelo conserva el estado independiente de sus variantes
 Los precios y costos se convierten con decimal a unidades menores enteras según
 la moneda de la tienda. Un exceso de decimales, negativo o desbordamiento se
 rechaza, sin redondeo silencioso. No se puede cambiar moneda o escala si ya existe
-catálogo. El perfil de impuesto es una clave descriptiva; todavía no calcula impuestos.
+catálogo. El perfil de impuesto vincula las reglas configuradas para calcular el cobro;
+revisa su configuración antes de vender.
 Las existencias por ubicación pertenecen a fase 03 y no se presentan como cero.
 
 ## Códigos
