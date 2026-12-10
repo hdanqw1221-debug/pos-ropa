@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "POS Ropa API central",
-    "version": "0.5.0",
+    "version": "0.6.0",
     "description": "Casos de uso finitos. Importes *Minor en enteros de unidad menor; *Micros en millon\u00E9simas de unidad menor. OperationId estable en cada escritura. Los enums se env\u00EDan como enteros; x-enumNames muestra sus nombres. No existe endpoint Setup ni SQL remoto."
   },
   "servers": [

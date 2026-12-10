@@ -1,4 +1,31 @@
-# Estado de entrega — 0.5.0
+# Estado de entrega - 0.6.0
+
+Entrega: 9 de diciembre de 2026, America/Bogota. Se simplifica la carga local de
+productos e inventario: alta con existencias iniciales en una sola transacción,
+reposición por escáner, códigos internos y diario de operaciones pendientes.
+La ubicación inicial coincide con el despacho de Ventas. No cambian el esquema 8,
+los usuarios ni las ventas existentes; actualizar no requiere importar de nuevo.
+
+Se incluyen preparación de lector XPOS/S37 USB HID y selección de cola Windows
+para T150 USB de 58 mm, con corte apagado. No se instalaron controladores ni se
+certificó hardware físico. Guía: [productos y equipos USB](PRODUCTOS_Y_EQUIPOS_USB.md).
+
+Validación: **305 pruebas xUnit**, **126 comprobaciones WPF locales**, **57 avanzadas**
+(22 capturas, cero errores de binding), **90 HTTP**, **67 WPF remotas** y
+**16 del instalador**. Compilación de ocho proyectos sin errores ni advertencias.
+El ensayo de paquete 0.6.0 a 0.6.1 conserva base y copias por SHA256; comparte
+payload y utiliza AppId aislado. El instalador no tiene firma Authenticode.
+
+Evidencia: [resumen 0.6.0](evidencia/inventario-usb-0.6.0.json),
+[alta rápida](evidencia/producto-alta-rapida.png), [entrada por escáner](evidencia/inventario-entrada-por-escaner.png)
+y [T150 USB](evidencia/t150-usb-configuracion.png).
+Instalador: artifacts/release/PosRopa-0.6.0-win-x64-Setup.exe y
+[GitHub v0.6.0](https://github.com/hdanqw1221-debug/pos-ropa/releases/tag/v0.6.0).
+Queda comprobar controlador, escaneo, papel y acentos con los equipos de tienda.
+No hubo cambios en las dependencias; la auditoría de paquetes de 0.5.0 se conserva.
+El código final también pasó [la validación Windows de GitHub](https://github.com/hdanqw1221-debug/pos-ropa/actions/runs/48470689552).
+
+## Corte anterior conservado: 0.5.0
 
 Entrega: 9 de diciembre de 2026. Inicio del proyecto: 7 de diciembre de 2026. Zona horaria: America/Bogota.
 

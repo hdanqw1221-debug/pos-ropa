@@ -1,0 +1,101 @@
+{
+    "Version":  "0.6.0",
+    "Date":  "2026-12-09",
+    "TimeZone":  "America/Bogota",
+    "Schema":  8,
+    "Scope":  "Simplificacion de productos e inventario local y preparacion USB XPOS/S37 y T150 58 mm; conserva usuarios y ventas de 0.5.0.",
+    "Build":  {
+                  "Errors":  0,
+                  "Warnings":  0,
+                  "Projects":  8,
+                  "FinalArtifacts":  "artifacts/inventory-usb-final",
+                  "FullVerificationArtifacts":  "artifacts/inventory-usb-final"
+              },
+    "UnitTests":  {
+                      "Passed":  305,
+                      "Failed":  0,
+                      "Skipped":  0,
+                      "Evidence":  "artifacts/test-results/final.trx",
+                      "Started":  "2026-12-09T23:02:47.0610447-05:00",
+                      "Finished":  "2026-12-09T23:09:49.9020316-05:00"
+                  },
+    "Focused":  {
+                    "Passed":  18,
+                    "Evidence":  "artifacts/test-results/inventory-usb-focused.trx",
+                    "FinalQuickProductPassed":  6,
+                    "FinalQuickProductEvidence":  "artifacts/test-results/quick-product-final.trx",
+                    "SimulatedReferenceRegressionPassed":  1,
+                    "SimulatedReferenceEvidence":  "artifacts/test-results/simulated-reference-regression.trx"
+                },
+    "LocalWpf":  {
+                     "Status":  "passed",
+                     "Checks":  126,
+                     "Evidence":  "artifacts/ui-final/resultado-ui.json"
+                 },
+    "AdvancedWpf":  {
+                        "Success":  true,
+                        "Checks":  57,
+                        "Captures":  22,
+                        "BindingLogBytes":  0,
+                        "Evidence":  "artifacts/advanced-final-verify/resultado.json",
+                        "Utc":  "2026-12-10T04:18:04.0514817+00:00"
+                    },
+    "Http":  {
+                 "Passed":  90,
+                 "Evidence":  "artifacts/network-final/run-e2f845ff76614e8c8e6040a346fcd292/resultado-red.json"
+             },
+    "RemoteWpf":  {
+                      "Success":  true,
+                      "Checks":  67,
+                      "Evidence":  "artifacts/remote-workspace-final/resultado.json"
+                  },
+    "Installer":  {
+                      "Completed":  true,
+                      "Checks":  16,
+                      "UpdateScope":  "Dos versiones del paquete (0.6.0 a 0.6.1) con el mismo payload; migraciones se prueban en la suite de integracion.",
+                      "DataAndBackupsPreservedBySha256":  true,
+                      "ExclusiveTestAppId":  true,
+                      "Evidence":  "artifacts/install-test-289f1cbabc444742904315da292a0db4/installer-results.json",
+                      "Runtime":  "10.0.11",
+                      "Signed":  false,
+                      "AppSha256":  "2D87811C0A4B7DC53293D8EC203F866C3E240609133400BE9D5A2A279BC6B0DD",
+                      "AppAssemblySha256":  "E4E9CFC31FB6F28F523C2F5F2E3D9C75090D4A35A5D254D06A93B77D0C53B095",
+                      "BusinessAssemblySha256":  "A8161DF1D906F7D046E6D59F374729A9C12639262506A6BE2545486F1170ACA2"
+                  },
+    "OpenApi":  {
+                    "Version":  "0.6.0",
+                    "Paths":  69,
+                    "Schemas":  127,
+                    "Evidence":  "docs/openapi.json"
+                },
+    "Checks":  [
+                   "Alta atomica de producto, codigo, costo, stock, auditoria y resultado",
+                   "Fallo de costo posterior a insertar variante revierte todo el caso",
+                   "Ceros iniciales, codigo generado corto y duplicados",
+                   "Permisos revalidados al reproducir un resultado",
+                   "Ubicacion inicial igual al despacho de Ventas",
+                   "Escaneo Enter y Tab con prefijo removido una sola vez",
+                   "Entrada que suma unidades con version vigente",
+                   "Recuperacion desde formulario nuevo de una entrada ya confirmada sin repetir stock",
+                   "Referencias nuevas del simulador sin falsos PAN; proteccion de tarjetas conservada",
+                   "Perfil T150 con cola Windows, 58 mm y corte apagado",
+                   "Texto ESC/POS a 32 columnas, acentos y ausencia de pulso/corte"
+               ],
+    "SelectedScreenshots":  [
+                                "producto-alta-rapida.png",
+                                "inventario-entrada-por-escaner.png",
+                                "t150-usb-configuracion.png"
+                            ],
+    "PhysicalPrinterVerified":  false,
+    "PhysicalScannerVerified":  false,
+    "ManufacturerFirmwareCertified":  false,
+    "HardwareDiscovery":  "No se identificaron T150/S37 por esos nombres en Windows de desarrollo. Preset y tramas validados por software; pendiente controlador y ensayo fisico en tienda.",
+    "OriginalPromptSha256":  "1E2982BBDFA6D956AA6F9BBAF7A418D694875102AF81D6625745B44D87C79D7B",
+    "SalesCashPromptSha256":  "0C977438BA9CF0E644B9C0E2CD5E4F4AE585D5E13F4008DAD6DE9282E516F281",
+    "WindowsCi":  {
+                      "SourceCommit":  "ccfbbd3c7e25caf160fad79c2a6982c3695c1476",
+                      "Conclusion":  "success",
+                      "Url":  "https://github.com/hdanqw1221-debug/pos-ropa/actions/runs/48470689552"
+                  },
+    "SourceCodeCommit":  "ccfbbd3c7e25caf160fad79c2a6982c3695c1476"
+}

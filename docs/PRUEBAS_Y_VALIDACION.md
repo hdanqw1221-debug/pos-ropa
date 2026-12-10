@@ -1,4 +1,25 @@
-# Pruebas y validación — 0.5.0
+# Pruebas y validación - 0.6.0
+
+El 9 de diciembre de 2026 se ejecutó verify.ps1 con IncludeUi e IncludeNetwork:
+305 pruebas aprobadas, cero fallidas u omitidas; ocho proyectos compilados sin
+errores ni advertencias. La interfaz final se comprobó también en salidas aisladas
+inventory-usb-final: 126 comprobaciones locales y 57 avanzadas, 22 capturas y
+cero errores de binding. HTTP: 90; WPF remoto: 67. El instalador pasó 16 controles
+de instalación, actualización 0.6.0 a 0.6.1 y desinstalación sin perder datos.
+
+QuickProductTests comprueba transacción conjunta, rollback, identificadores,
+permisos y comandos de 58 mm. QuickInventoryUiSmoke recorre el alta, ubicación
+de despacho, escaneo Enter/Tab, prefijo, entrada y reintento de resultado perdido.
+El control final de costos sin existencias se comprobó con seis pruebas dirigidas adicionales; rechaza costos que no se pueden valorar en inventario.
+La prueba de referencia simulada reproduce un GUID que parecía un número de tarjeta y verifica que se conserva la protección frente a datos de tarjetas. El código final pasó además la suite Windows en GitHub.
+Resultados y rutas exactas: [evidencia 0.6.0](evidencia/inventario-usb-0.6.0.json).
+
+Las pruebas usan datos ficticios y colas simuladas. El selector enumera las colas
+reales solo al pulsar Buscar; el ensayo de T150 inyecta nombres ficticios y no
+envía bytes a un equipo. Pendiente validar el lector S37 y la T150 físicos con
+sus controladores. No se declara certificación del fabricante.
+
+## Evidencia conservada de 0.5.0
 
 La validación automatizada utiliza datos ficticios y carpetas independientes; no usa la base del operador ni publica credenciales en los resultados. La compilación y los ensayos se ejecutaron el **9 de diciembre de 2026**, zona America/Bogota, en Windows x64 10.0.17763, SDK .NET 10.0.400 y runtime 10.0.11. El equipo expone cuatro procesadores y 8.494.841.856 bytes de memoria disponible al benchmark. La puesta en marcha comprobada corresponde a una caja local, efectivo y ticket comercial; los conectores bancarios/fiscales permanecen simulados.
 
